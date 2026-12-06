@@ -66,7 +66,8 @@ for the schedule. [GitHub Actions notification settings](https://github.com/sett
   `Retry-After` or a final HTTP 429 stops the crawl.
 - The source client tracks the last 20 completed HTTP attempts across all workers, including
   retries. Once at least 10 attempts have finished, a failure rate above 30% stops the crawl.
-  Transport errors, unsuccessful HTTP statuses, and unexpected content types count as failures.
+  Transport errors, unsuccessful HTTP statuses, unexpected content types, and unparseable pages
+  count as failures. A profile whose ranked cards all fail validation is also a failed page.
   The collector logs the stop at `ERROR` level with the failure and attempt counts, then exits
   nonzero so GitHub marks the job failed.
 - [`rankedSource.ts`](rankedSource.ts) parses server-rendered HTML with Cheerio. It collects only
@@ -114,6 +115,10 @@ batches survive an interrupted run. A rerun starts from leaderboard page 1.
   unambiguously. Keep RLS enabled and the ingestion RPC restricted to the server-side role.
 
 ## Verifying changes
+
+Prefer stable table structure, field labels, and published links over cosmetic class names.
+Accept equivalent presentation formats such as ranks with optional `#` and durations written as
+`12m 34s` or `12:34`. Preserve complete six-player validation and the existing fingerprint inputs.
 
 For selector or fingerprint changes, dry-run a small sample and compare it with the source.
 Verify ranked filtering, loadout order, nullable IDs, and identical fingerprints for a shared match

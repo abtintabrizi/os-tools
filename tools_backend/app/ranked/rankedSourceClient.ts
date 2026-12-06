@@ -16,7 +16,7 @@ const MAX_REQUEST_FAILURE_RATE = 0.3;
 
 export const REQUEST_SPACING_MS = 1000;
 
-export type RankedSourceClient = (url: string) => Promise<string>;
+export type RankedSourceClient = <T>(url: string, parse: (html: string) => T) => Promise<T>;
 
 export class SourcePausedError extends Error {}
 
@@ -69,7 +69,7 @@ export function createRankedSourceClient(runSignal: AbortSignal): RankedSourceCl
     }
   }
 
-  async function getHtml(url: string): Promise<string> {
+  async function getHtml<T>(url: string, parse: (html: string) => T): Promise<T> {
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       const start = startQueue.then(async () => {
         while (nextRequestAt > performance.now()) {
@@ -116,9 +116,17 @@ export function createRankedSourceClient(runSignal: AbortSignal): RankedSourceCl
       }
 
       if (html !== undefined) {
+        let parsed: T;
+        try {
+          parsed = parse(html);
+        } catch (error) {
+          recordOutcome(false);
+
+          throw error;
+        }
         recordOutcome(true);
 
-        return html;
+        return parsed;
       }
 
       await response.body?.cancel();
