@@ -116,8 +116,8 @@ export function parseLeaderboard(html: string, url: string): RankedProfile[] {
 
   for (const row of $("table tr").toArray()) {
     const cells = $(row).children("td");
-    const rank = /^#(\d+)$/u.exec(text(cells.eq(0)) ?? "")?.[1];
-    const link = cells.eq(1).find("a[href]").first();
+    const rank = /^#?\s*([\d,]+)$/u.exec(text(cells.eq(0)) ?? "")?.[1]?.replaceAll(",", "");
+    const link = cells.find('a[href^="/player/"]').first();
     const profile = sourceUrl(link.attr("href"), url, /^\/player\/[^/]+$/u);
 
     if (rank && profile) {
@@ -155,7 +155,7 @@ function parseParticipant(cells: Markup, offset: 0 | 5, team: Participant["team"
 
   const [goals, assists, saves, kos] = statLine(cells.eq(offset === 0 ? 2 : 3));
   const badges = player
-    .find(".badge")
+    .find(".badge, .tag")
     .toArray()
     .map((badge) => {
       return badge.children
@@ -245,18 +245,27 @@ function findRoster(card: Markup) {
   });
 
   const ownCharacter = imageName(card.find(".character-avatar").first());
-  const ownStats = card
-    .find(".match-stats .stat-line")
-    .toArray()
-    .map((line) => {
-      return /:\s*(\d+)\s*$/u.exec(
-        line.children
-          .map((child) => {
-            return child.type === "text" ? child.data : "";
-          })
-          .join(""),
-      )?.[1];
-    });
+  const labeledStats = card.find(".match-stats dt");
+  const ownStats = labeledStats.length
+    ? ["goals", "assists", "saves", "kos"].map((label) => {
+        const term = labeledStats.toArray().find((element) => {
+          return normalize(labeledStats.filter(element).text()) === label;
+        });
+
+        return term ? (text(labeledStats.filter(term).next("dd")) ?? undefined) : undefined;
+      })
+    : card
+        .find(".match-stats .stat-line")
+        .toArray()
+        .map((line) => {
+          return /:\s*(\d+)\s*$/u.exec(
+            line.children
+              .map((child) => {
+                return child.type === "text" ? child.data : "";
+              })
+              .join(""),
+          )?.[1];
+        });
   const matchingSlots = rosterSlots.filter(({ cells, offset }) => {
     if (ownCharacter !== imageName(cells.eq(offset).find("img").first()) || ownStats.length !== 4) {
       return false;
@@ -280,10 +289,13 @@ function findRoster(card: Markup) {
 
 function parseMatch(card: Markup, url: string, observedAt: string, roster: ReturnType<typeof findRoster>): RankedMatch {
   const { rowCells, owner } = roster;
-  const map = text(card.find(".map-name"));
+  const metadata = card.find(".match-summary .match-meta");
+  const map = text(card.find(".map-name")) ?? text(metadata.eq(1).children("span").first());
   const result = text(card.find(".result"));
-  const duration = /^(?:(\d+)h\s+)?(?:(\d+)m\s+)?(\d+)s$/u.exec(text(card.find(".duration")) ?? "");
-  if (!map || !duration || (result !== "Victory" && result !== "Defeat")) {
+  const durationLabel = text(card.find(".duration")) ?? text(metadata.first().children("span").last()) ?? "";
+  const duration = /^(?:(\d+)h\s*)?(?:(\d+)m\s*)?(\d+)s$/iu.exec(durationLabel);
+  const clock = /^(?:(\d+):)?(\d+):([0-5]\d)$/u.exec(durationLabel);
+  if (!map || (!duration && !clock) || (result !== "Victory" && result !== "Defeat")) {
     throw new Error("Ranked card lacks a map, duration, or result");
   }
 
@@ -303,7 +315,8 @@ function parseMatch(card: Markup, url: string, observedAt: string, roster: Retur
       });
   });
 
-  const durationSeconds = Number(duration[1] ?? 0) * 3600 + Number(duration[2] ?? 0) * 60 + Number(duration[3]);
+  const parts = duration ?? clock;
+  const durationSeconds = Number(parts?.[1] ?? 0) * 3600 + Number(parts?.[2] ?? 0) * 60 + Number(parts?.[3]);
   if (!Number.isSafeInteger(durationSeconds) || durationSeconds <= 0) {
     throw new Error("Invalid match duration");
   }
@@ -334,7 +347,10 @@ function parseMatch(card: Markup, url: string, observedAt: string, roster: Retur
     duration_seconds: durationSeconds,
     bans,
     average_tier: text(card.find(".tier-name")),
-    estimated_played_at: estimatePlayedAt(text(card.find(".time-ago")), observedAt),
+    estimated_played_at: estimatePlayedAt(
+      text(card.find(".time-ago")) ?? text(metadata.first().children("span").first()),
+      observedAt,
+    ),
     source_profile_url: url,
     observed_at: observedAt,
     participants: teams.flat(),
@@ -352,7 +368,9 @@ export function parseProfile(html: string, url: string, observedAt: string) {
   const matches: RankedMatch[] = [];
   const ownerIds = new Set<string>();
   const skipped: { card: number; reason: string }[] = [];
-  const cards = history.children('[class*="match-card-"]');
+  const cards = history.find(".match-table").map((_index, element) => {
+    return $(element).closest('[class*="match-card"]')[0];
+  });
   if (!cards.length && !/\bno (?:recent )?(?:matches|games)\b/iu.test(history.text())) {
     throw new Error("No match cards or empty-history message found");
   }
@@ -386,13 +404,13 @@ export function parseProfile(html: string, url: string, observedAt: string) {
   }
 
   const [ownerId] = ownerIds;
-  const lp = /^(\d+|\d{1,3}(?:,\d{3})+) LP$/u.exec(text($(".rank-card .rank-lp")) ?? "")?.[1];
+  const lp = /\b(\d[\d,]*)\s*LP\b/iu.exec(text($(".rank-card .rank-lp")) ?? $(".player-header").text())?.[1];
   const snapshot: RankedPlayerSnapshot | null = ownerId
     ? {
         source_player_id: ownerId,
         name: ownerName,
         rating: lp ? Number(lp.replaceAll(",", "")) : null,
-        tier: text($(".rank-card .rank-name")),
+        tier: text($(".rank-card .rank-name, .player-rank .rank-name")),
         observed_at: observedAt,
       }
     : null;

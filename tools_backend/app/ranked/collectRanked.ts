@@ -74,7 +74,9 @@ async function* getProfiles(
     let rows: RankedProfile[];
 
     try {
-      rows = parseLeaderboard(await getHtml(url), url);
+      rows = await getHtml(url, (html) => {
+        return parseLeaderboard(html, url);
+      });
     } catch (error) {
       if (signal.aborted) {
         return;
@@ -178,8 +180,15 @@ async function* collectProfileBatches(
           logger.info("Reading additional match history page", { ...context, url, page: visited.size });
         }
 
-        const html = await getHtml(url);
-        const page = parseProfile(html, url, new Date().toISOString());
+        const pageUrl: string = url;
+        const page = await getHtml(pageUrl, (html) => {
+          const parsed = parseProfile(html, pageUrl, new Date().toISOString());
+          if (parsed.skipped.length && !parsed.matches.length) {
+            throw new Error(`No readable ranked matches (${parsed.skipped[0]?.reason})`);
+          }
+
+          return parsed;
+        });
 
         progress.cards += page.cards;
         progress.skippedCards += page.skipped.length;
