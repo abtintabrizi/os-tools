@@ -38,7 +38,7 @@ jobs:
 
       - name: Collect ranked matches
         env:
-          PAGES: ${{ github.event_name == 'schedule' && '100' || '1' }}
+          PAGES: ${{ github.event_name == 'schedule' && '400' || '1' }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node tools_backend/dist/ranked/collectRanked.js --pages "$PAGES"

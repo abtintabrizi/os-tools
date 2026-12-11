@@ -36,7 +36,7 @@ Use `--pages 400` for the full leaderboard. Supabase writes are enabled when `--
 
 ## Daily GitHub Actions run
 
-The [GitHub Actions workflow](../../../.github/workflows/collect-ranked.yml) scrapes the first 100 pages at
+The [GitHub Actions workflow](../../../.github/workflows/collect-ranked.yml) scrapes all 400 pages at
 6 a.m. Eastern local time. It uses a standard hosted Linux runner and skips private repositories
 to avoid consuming paid compute. [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 
