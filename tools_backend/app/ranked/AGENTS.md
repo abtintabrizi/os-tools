@@ -90,11 +90,11 @@ batches survive an interrupted run. A rerun starts from leaderboard page 1.
 
 ## Stored data and invariants
 
-| Table                     | Contents                                                                                                                                                                                             |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ranked_matches`          | One row per fingerprint with map, duration in seconds, bans, average tier, observation time, estimated play time, and six packed participant arrays in JSONB.                                        |
-| `ranked_players`          | One row per verified source player ID.                                                                                                                                                               |
-| `ranked_player_snapshots` | One observation per player and observation time, with profile name, current LP (`rating`). Each scrape with a verified owner ID records a snapshot, including when values match the previous scrape. |
+| Table                     | Contents                                                                                                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ranked_matches`          | One row per fingerprint with map, duration in seconds, bans, average tier, observation time, estimated play time, and six packed participant arrays in JSONB.                          |
+| `ranked_players`          | One row per verified source player ID.                                                                                                                                                 |
+| `ranked_player_snapshots` | One observation per player and observation time, with profile name, current LP (`rating`). Only name or rating changes add a snapshot; consecutive unchanged observations are skipped. |
 
 - Store the three winners first and the three losers second. Each participant has character,
   goals, assists, saves, KOs, MVP, role and level when available, gear, awakenings in source order,
@@ -107,6 +107,9 @@ role, level, gear, awakenings]`. Gear is a nullable string key; awakenings are o
   distinct Unknown Training icons or discard them. No database item dictionary is needed.
   Use `public.expand_ranked_participants(participants)` to restore named fields before queries.
   Never change these positions without a migration. Profile provenance is not stored on matches.
+- Snapshots are a change history: preserve the first observation of each consecutive name/rating
+  state, using null-safe rating comparisons. The RPC serializes writes and handles out-of-order
+  observations without losing later returns to previous values.
 - Read IDs from `/get_username/<id>` links in roster slots. Match the profile owner's slot using
   its highlight or a unique character and stat line before attaching the name and rating.
   Leave unknown IDs null and keep name and rating observations in snapshots. For historical
