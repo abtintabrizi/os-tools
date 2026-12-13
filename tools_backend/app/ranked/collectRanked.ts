@@ -11,6 +11,7 @@ import {
   parseLeaderboard,
   parseProfile,
   type RankedMatch,
+  rankedMatchForStorage,
   type RankedPlayerSnapshot,
   type RankedProfile,
   STATS_ORIGIN,
@@ -309,7 +310,7 @@ async function* collectBatches(pages: number, progress: CrawlProgress, reportFai
 
 async function persistBatch(client: SupabaseClient, batch: RankedBatch): Promise<BatchResult> {
   const { data, error } = await client.rpc("ingest_ranked_batch", {
-    p_matches: batch.matches,
+    p_matches: batch.matches.map(rankedMatchForStorage),
     p_snapshot: batch.playerSnapshot,
   });
   const result = data as BatchResult | null;

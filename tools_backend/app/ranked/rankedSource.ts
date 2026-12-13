@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { Awakening } from "@os-tools/shared";
 import { load } from "cheerio";
 
 export const STATS_ORIGIN = "https://stats.omegastrikers.gg";
@@ -38,7 +39,6 @@ export interface RankedMatch {
   bans: string[];
   average_tier: string | null;
   estimated_played_at: string | null;
-  source_profile_url: string;
   observed_at: string;
   participants: Participant[];
 }
@@ -47,7 +47,6 @@ export interface RankedPlayerSnapshot {
   source_player_id: string;
   name: string;
   rating: number | null;
-  tier: string | null;
   observed_at: string;
 }
 
@@ -71,6 +70,45 @@ function text(element: Markup): string | null {
 
 function imageName(image: Markup): string | null {
   return image.attr("alt")?.trim() || image.attr("title")?.trim() || image.attr("aria-label")?.trim() || null;
+}
+
+function loadoutKey(item: LoadoutItem | null, gear: boolean): string | null {
+  if (!item) {
+    return null;
+  }
+
+  const canonical = gear ? [...GEAR_NAMES] : Object.values(Awakening);
+  const key = (value: string): string => {
+    return value.toLowerCase().replace(/[^a-z0-9]/gu, "");
+  };
+  const known = canonical.find((name) => {
+    return key(name) === key(item.name ?? "") || key(name) === key((item.asset ?? "").replace(/\.[^.]+$/u, ""));
+  });
+  if (known) {
+    return known;
+  }
+
+  // Keep source-only items distinct, especially multiple icons labeled Unknown Training.
+  if (item.asset) {
+    return `asset:${item.asset}`;
+  }
+
+  return `name:${item.name}`;
+}
+
+export function rankedMatchForStorage(match: RankedMatch) {
+  return {
+    ...match,
+    participants: match.participants.map((participant) => {
+      return {
+        ...participant,
+        gear: loadoutKey(participant.gear, true),
+        awakenings: participant.awakenings.map((item) => {
+          return loadoutKey(item, false);
+        }),
+      };
+    }),
+  };
 }
 
 function normalize(value: string): string {
@@ -351,7 +389,6 @@ function parseMatch(card: Markup, url: string, observedAt: string, roster: Retur
       text(card.find(".time-ago")) ?? text(metadata.first().children("span").first()),
       observedAt,
     ),
-    source_profile_url: url,
     observed_at: observedAt,
     participants: teams.flat(),
   };
@@ -404,13 +441,13 @@ export function parseProfile(html: string, url: string, observedAt: string) {
   }
 
   const [ownerId] = ownerIds;
+
   const lp = /\b(\d[\d,]*)\s*LP\b/iu.exec(text($(".rank-card .rank-lp")) ?? $(".player-header").text())?.[1];
   const snapshot: RankedPlayerSnapshot | null = ownerId
     ? {
         source_player_id: ownerId,
         name: ownerName,
         rating: lp ? Number(lp.replaceAll(",", "")) : null,
-        tier: text($(".rank-card .rank-name, .player-rank .rank-name")),
         observed_at: observedAt,
       }
     : null;
