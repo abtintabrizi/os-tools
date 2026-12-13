@@ -24,7 +24,9 @@ pnpm --filter @os-tools/backend collect:ranked --dry-run --pages 1 --output rank
   finishes. Relative paths start from the directory where you launched the command.
 
 For writes, apply the [ranked schema migration](../../../supabase/migrations/20261108014912_ranked_match_collection.sql)
-once to the target Supabase project. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in
+and subsequent ranked storage migrations in timestamp order to the target Supabase project.
+The compact-storage migration deliberately clears existing ranked matches; apply it only during
+a paused collection window. Player records, snapshots, and draft tables are preserved. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in
 `tools_backend/.env` or in the process environment. Process values take precedence. Keep the key
 in backend environment settings and out of source files and logs. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 
@@ -88,15 +90,23 @@ batches survive an interrupted run. A rerun starts from leaderboard page 1.
 
 ## Stored data and invariants
 
-| Table                     | Contents                                                                                                                                                                                                       |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ranked_matches`          | One row per fingerprint with map, duration in seconds, bans, average tier, source profile URL, observation time, estimated play time, and a `participants` JSONB array.                                        |
-| `ranked_players`          | One row per verified source player ID.                                                                                                                                                                         |
-| `ranked_player_snapshots` | One observation per player and observation time, with profile name, current LP (`rating`), and tier. Each scrape with a verified owner ID records a snapshot, including when values match the previous scrape. |
+| Table                     | Contents                                                                                                                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ranked_matches`          | One row per fingerprint with map, duration in seconds, bans, average tier, observation time, estimated play time, and six packed participant arrays in JSONB.                                        |
+| `ranked_players`          | One row per verified source player ID.                                                                                                                                                               |
+| `ranked_player_snapshots` | One observation per player and observation time, with profile name, current LP (`rating`). Each scrape with a verified owner ID records a snapshot, including when values match the previous scrape. |
 
 - Store the three winners first and the three losers second. Each participant has character,
   goals, assists, saves, KOs, MVP, role and level when available, gear, awakenings in source order,
   and a nullable `player_id`. Keep gear separate when the first loadout icon identifies known gear.
+- RPC inputs and dry-run exports retain named participant objects and `{name, asset}` loadouts.
+  Stored participants use fixed slots: `[player_id, character, goals, assists, saves, kos, mvp,
+role, level, gear, awakenings]`. Gear is a nullable string key; awakenings are ordered string keys.
+  The collector uses existing `Awakening` enum values from `@os-tools/shared` and its gear names.
+  Source-only items use `asset:<filename>` (or `name:<label>` without an asset); never collapse
+  distinct Unknown Training icons or discard them. No database item dictionary is needed.
+  Use `public.expand_ranked_participants(participants)` to restore named fields before queries.
+  Never change these positions without a migration. Profile provenance is not stored on matches.
 - Read IDs from `/get_username/<id>` links in roster slots. Match the profile owner's slot using
   its highlight or a unique character and stat line before attaching the name and rating.
   Leave unknown IDs null and keep name and rating observations in snapshots. For historical
@@ -107,7 +117,8 @@ batches survive an interrupted run. A rerun starts from leaderboard page 1.
   global match ID, exact match time, or region.
 - The `v1:` fingerprint is a SHA-256 hash of the normalized map, duration in seconds, and sorted
   character and G/A/S/K tuples grouped by winning and losing teams. Preserve these inputs so the
-  same match hashes identically across player views and renames.
+  same match hashes identically across player views and renames. The RPC accepts the `v1:`
+  string and stores only its 32-byte digest; display it with `'v1:' || encode(fingerprint, 'hex')`.
 - Write through `ingest_ranked_batch`, which validates matches and coordinates concurrent writes
   in Supabase. It reports individual rejected matches while committing valid entries in the batch.
   A repeat sighting can fill missing participant IDs, estimated play time, or average tier.
@@ -124,5 +135,20 @@ For selector or fingerprint changes, dry-run a small sample and compare it with 
 Verify ranked filtering, loadout order, nullable IDs, and identical fingerprints for a shared match
 seen from opposing profiles. For persistence changes, use a disposable Supabase project to check
 repeated and concurrent ingestion, ID enrichment, and snapshot history. Confirm that expanding
-`participants` with `jsonb_array_elements` yields six rows per match. Follow the backend guide for
+`participants` with `jsonb_array_elements(public.expand_ranked_participants(participants))`
+yields six rows per match. Check code identifiers, unknown-item preservation, and awakening order round trips as well. Follow the backend guide for
 formatting, lint, typecheck, and build after code changes.
+
+For example, count characters using the expanded participant objects:
+
+```sql
+select player ->> 'character' as character, count(*) as picks
+from public.ranked_matches m
+cross join lateral jsonb_array_elements(public.expand_ranked_participants(m.participants)) as roster(player)
+group by player ->> 'character';
+```
+
+Loadout strings resolve directly against code definitions. Unknown source keys remain available
+for future mappings. Do not use enum array positions as persisted IDs.
+Player snapshots deliberately omit tier text: keep source player ID, name, numeric rating, and
+observation time. No match-level source player ID or profile URL is retained.
