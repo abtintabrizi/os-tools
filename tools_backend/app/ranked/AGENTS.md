@@ -62,6 +62,9 @@ for the schedule. [GitHub Actions notification settings](https://github.com/sett
 - [`collectRanked.ts`](collectRanked.ts) streams leaderboard entries into five profile workers.
   It deduplicates by published profile URL and logs the first and repeated ranks for a duplicate.
   A profile worker follows same-profile history links and rejects pagination loops.
+  It exports and writes matches with estimated play times within 48 hours of the page fetch.
+  It skips matches with unknown play times and stops following older pages once a page contains
+  ranked matches that all predate the window and no unreadable ranked cards.
 - [`rankedSourceClient.ts`](rankedSourceClient.ts) shares a single request queue across leaderboard
   and profile fetches. It spaces request starts by at least one second and allows up to three
   attempts for transient failures. Preserve the shared pacing and `Retry-After` handling. A long

@@ -26,6 +26,7 @@ import {
 const logger = new LoggerManager("rankedCollector");
 
 const MAX_BATCH_SIZE = 50;
+const MATCH_LOOKBACK_MS = 48 * 60 * 60 * 1000;
 const MAX_CONCURRENT_REQUESTS = 5;
 
 interface RankedBatch {
@@ -183,18 +184,29 @@ async function* collectProfileBatches(
 
         const pageUrl: string = url;
         const page = await getHtml(pageUrl, (html) => {
-          const parsed = parseProfile(html, pageUrl, new Date().toISOString());
+          const observedAt = new Date();
+          const parsed = parseProfile(html, pageUrl, observedAt.toISOString());
           if (parsed.skipped.length && !parsed.matches.length) {
             throw new Error(`No readable ranked matches (${parsed.skipped[0]?.reason})`);
           }
 
-          return parsed;
+          return { ...parsed, cutoff: observedAt.getTime() - MATCH_LOOKBACK_MS };
         });
+
+        const recentMatches = page.matches.filter((match) => {
+          return match.estimated_played_at !== null && Date.parse(match.estimated_played_at) >= page.cutoff;
+        });
+        const pastLookback =
+          page.matches.length > 0 &&
+          page.skipped.length === 0 &&
+          page.matches.every((match) => {
+            return match.estimated_played_at !== null && Date.parse(match.estimated_played_at) < page.cutoff;
+          });
 
         progress.cards += page.cards;
         progress.skippedCards += page.skipped.length;
         cards += page.cards;
-        matches += page.matches.length;
+        matches += recentMatches.length;
         skippedCards += page.skipped.length;
 
         for (const skipped of page.skipped) {
@@ -205,22 +217,22 @@ async function* collectProfileBatches(
         if (snapshot) {
           capturedSnapshot = true;
         }
-        if (snapshot || page.matches.length) {
+        if (snapshot || recentMatches.length) {
           let offset = 0;
           do {
             yield {
               profile,
               url,
               batch: {
-                matches: page.matches.slice(offset, offset + MAX_BATCH_SIZE),
+                matches: recentMatches.slice(offset, offset + MAX_BATCH_SIZE),
                 playerSnapshot: offset === 0 ? snapshot : null,
               },
             };
             offset += MAX_BATCH_SIZE;
-          } while (offset < page.matches.length);
+          } while (offset < recentMatches.length);
         }
 
-        url = page.next;
+        url = pastLookback ? null : page.next;
       }
 
       if (!capturedSnapshot) {
