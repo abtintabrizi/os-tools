@@ -164,7 +164,8 @@ observation time. No match-level source player ID or profile URL is retained.
 The database function `public.aggregate_ranked_daily_stats(p_start, p_end)` rebuilds daily totals
 by estimated UTC play date and original average match tier (including subdivisions). Both dates
 are inclusive; the default refreshes today and the preceding seven days to accommodate late
-collection. Supabase Cron runs it every day at 17:00 UTC. Today's totals are partial. The function
+collection. Supabase Cron calls `public.refresh_ranked_stats_and_expire_matches()` every day at
+17:00 UTC. Today's totals are partial. The aggregation function
 serializes with ingestion and atomically replaces totals for dates with retained raw matches.
 Dates outside the refresh range and dates with no retained raw matches keep their historical totals.
 
@@ -180,9 +181,15 @@ Dates outside the refresh range and dates with no retained raw matches keep thei
 
 Sum counts before calculating rates for longer windows or grouped ranks. Exclude the source's
 `None` character placeholder; missing or unrecognized roles contribute to role-independent totals
-only. All tables and the refresh function are restricted to the service role. Before implementing
-raw match retention, coordinate deletion with successful aggregation of entire UTC days; never
-refresh a partially expired day from an incomplete raw history.
+only. All aggregate tables and the aggregation function are restricted to the service role.
+
+The Cron function refreshes recent dates and catches up on retained days whose match counts differ
+from their aggregates. It then aggregates entire expired UTC days and deletes their raw matches in
+the same transaction. The cutoff is UTC today minus 30 days, retaining 30 full days plus today.
+Failures roll back both aggregation and deletion. The Cron function is database-owner-only and
+uses the same advisory lock as ingestion. Undated matches cannot be safely expired; the collector
+already skips them. Do not manually reintroduce historical matches for expired dates without a
+complete backfill of those days, because the historical aggregates must remain complete.
 
 `ranked_patches` records patch names and UTC start dates. The initial period starts on December
 14, 2026, the first date in the retained data. Add a row for each new patch. The service-role-only
