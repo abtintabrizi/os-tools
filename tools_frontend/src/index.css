@@ -50,14 +50,17 @@
 html {
   color-scheme: dark;
   overscroll-behavior-y: none;
+  background-color: var(--color-tools-void);
+  background-image: radial-gradient(ellipse 120% 100% at 50% 50%, #1a1a2e 0%, var(--color-tools-void) 70%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: 100% 100vh;
 }
 
 html,
 body,
 #root {
   min-height: 100vh;
-  background-color: var(--color-tools-void);
-  background-image: radial-gradient(ellipse 120% 100% at 50% 50%, #1a1a2e 0%, var(--color-tools-void) 70%);
   color: white;
   font-family: var(--font-head);
 }

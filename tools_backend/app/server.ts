@@ -11,10 +11,12 @@ import { WebSocketServer } from "ws";
 import { ConnectionManager } from "./managers/connectionManager.js";
 import { LoggerManager } from "./managers/loggerManager.js";
 import { MapDraftManager } from "./managers/mapDraftManager.js";
+import { MetaManager } from "./managers/metaManager.js";
 import { RoomManager } from "./managers/roomManager.js";
 import { StrikerDraftManager } from "./managers/strikerDraftManager.js";
 import { TimerManager } from "./managers/timerManager.js";
 import { mapDraftRouter } from "./routes/mapDraftRouter.js";
+import { metaRouter } from "./routes/metaRouter.js";
 import { strikerDraftRouter } from "./routes/strikerDraftRouter.js";
 
 const logger = new LoggerManager("server");
@@ -42,6 +44,7 @@ export function createApplication(client?: SupabaseClient) {
   const roomManager: RoomManager = new RoomManager(timerManager, connectionManager, client);
   const mapDraftManager = new MapDraftManager(roomManager);
   const strikerDraftManager = new StrikerDraftManager(roomManager);
+  const metaManager = new MetaManager(client);
   const app = express();
 
   app.use(morgan(":method :path | status=:status | size=:res[content-length] bytes | duration=:response-time ms"));
@@ -56,6 +59,7 @@ export function createApplication(client?: SupabaseClient) {
   });
   const router = implement(contract).router({
     mapDraft: mapDraftRouter(mapDraftManager, roomManager),
+    meta: metaRouter(metaManager),
     strikerDraft: strikerDraftRouter(strikerDraftManager, roomManager),
   });
   const handler = new RPCHandler(router, {
