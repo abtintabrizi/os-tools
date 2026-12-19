@@ -5,6 +5,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: "2026-12-19",
+    notes: [
+      "Added the Meta feature with global ranked striker statistics and tier ratings, filterable by role, rank, and time period",
+      "Added striker-specific gear and awakening statistics, role comparisons, and patch history graphs",
+      "Ranked statistics are updated daily",
+    ],
+  },
+  {
     date: "2026-11-06",
     notes: [
       "Updated the icons for Heavy Handed and Quick Reflexes",
