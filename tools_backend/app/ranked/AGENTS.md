@@ -202,7 +202,8 @@ The Meta page loads all 96 rank, role, and period combinations in one overview r
 `meta/getDataset`. Selecting a character loads its gear and awakening combinations in a separate
 request. The service-role-only `public.get_ranked_meta_dataset` query combines exact rank
 subdivisions at read time, uses the latest aggregated UTC date for 1/7/30-day windows, and uses the
-patch calendar for patch totals. The latest day can be partial.
+patch calendar for patch totals. Rolling windows never begin before the current patch start.
+The latest day can be partial.
 
 The backend caches the overview and each character dataset in process memory. It coalesces
 concurrent requests and checks the single-row `ranked_meta_revision` table at most once per minute
@@ -210,3 +211,9 @@ when requests arrive. Successful aggregate writes and patch-calendar changes bum
 in their transaction; a new revision invalidates the cache. The browser keeps datasets in memory
 and refreshes the visible page at most every five minutes. Changing filters requires no API request.
 On backend restarts, the cache is rebuilt lazily. Keep service-role credentials on the backend.
+
+Meta loadout tables use role-specific gear from the shared Gear enum. The collector and backend
+resolve the Heavy Handed and Quick Reflexes source asset aliases; historical item counts with
+legacy aliases are combined before serving the cache. Awakening positions reflect the source
+chronology and are not displayed as draft pick positions. Striker details also request daily
+patch history from `get_ranked_meta_patch_history` and cache it with the character dataset.

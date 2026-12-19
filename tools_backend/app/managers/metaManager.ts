@@ -1,4 +1,11 @@
-import { type MetaDataset, type MetaDatasetRequest, metaDatasetSchema } from "@os-tools/shared";
+import {
+  awakeningFromSourceAsset,
+  type MetaDataset,
+  type MetaDatasetRequest,
+  metaDatasetSchema,
+  metaHistoryDatasetSchema,
+  type MetaItemStats,
+} from "@os-tools/shared";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export class MetaManager {
@@ -62,15 +69,43 @@ export class MetaManager {
   }
 
   private async loadDataset(character?: string) {
-    const { data, error } = await this.client.rpc("get_ranked_meta_dataset", {
-      p_character: character ?? null,
-    });
+    const [overview, history] = await Promise.all([
+      this.client.rpc("get_ranked_meta_dataset", { p_character: character ?? null }),
+      character ? this.client.rpc("get_ranked_meta_patch_history", { p_character: character }) : null,
+    ]);
 
-    if (error) {
-      throw new Error(`Failed to load ranked statistics: ${error.message}`);
+    if (overview.error || history?.error) {
+      throw new Error(`Failed to load ranked statistics: ${overview.error?.message ?? history?.error?.message}`);
     }
 
-    return metaDatasetSchema.parse(data);
+    const dataset = metaDatasetSchema.parse(overview.data);
+    const historyEntries = history ? metaHistoryDatasetSchema.parse(history.data) : [];
+    for (const entry of dataset) {
+      const items = new Map<string, MetaItemStats>();
+      for (const item of entry.stats.items) {
+        const name = item.itemType === "awakening" ? (awakeningFromSourceAsset(item.item) ?? item.item) : item.item;
+        const key = JSON.stringify([item.itemType, name]);
+        const previous = items.get(key);
+        if (previous) {
+          previous.picks += item.picks;
+          previous.wins += item.wins;
+          if (item.pickPositionSum !== null) {
+            previous.pickPositionSum = (previous.pickPositionSum ?? 0) + item.pickPositionSum;
+          }
+        } else {
+          items.set(key, { ...item, item: name });
+        }
+      }
+      entry.stats.items = [...items.values()];
+      if (character && entry.window === "patch") {
+        entry.stats.history =
+          historyEntries.find((series) => {
+            return series.rank === entry.rank && series.role === entry.role;
+          })?.history ?? [];
+      }
+    }
+
+    return dataset;
   }
 
   public async getDataset({ character }: MetaDatasetRequest) {

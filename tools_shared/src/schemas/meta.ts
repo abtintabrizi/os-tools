@@ -48,6 +48,24 @@ export const metaItemStatsSchema = z.object({
 });
 export type MetaItemStats = z.infer<typeof metaItemStatsSchema>;
 
+export const metaHistoryPointSchema = z.object({
+  day: z.string(),
+  matches: count,
+  picks: count,
+  wins: count,
+  pickCount: count,
+  bans: count,
+});
+export type MetaHistoryPoint = z.infer<typeof metaHistoryPointSchema>;
+
+export const metaHistoryDatasetSchema = z.array(
+  z.object({
+    rank: metaRankSchema,
+    role: metaRoleSchema,
+    history: z.array(metaHistoryPointSchema),
+  }),
+);
+
 export const metaStatsSchema = z.object({
   startDay: z.string().nullable(),
   endDay: z.string().nullable(),
@@ -56,6 +74,7 @@ export const metaStatsSchema = z.object({
   pickDenominator: count,
   characters: z.array(metaCharacterStatsSchema),
   items: z.array(metaItemStatsSchema),
+  history: z.array(metaHistoryPointSchema).optional(),
 });
 export type MetaStats = z.infer<typeof metaStatsSchema>;
 
