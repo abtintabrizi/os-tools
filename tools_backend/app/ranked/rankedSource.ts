@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Awakening } from "@os-tools/shared";
+import { Awakening, awakeningFromSourceAsset, Gear } from "@os-tools/shared";
 import { load } from "cheerio";
 
 export const STATS_ORIGIN = "https://stats.omegastrikers.gg";
@@ -50,17 +50,7 @@ export interface RankedPlayerSnapshot {
   observed_at: string;
 }
 
-const GEAR_NAMES = new Set([
-  "Eject Button",
-  "Magnetized Soles",
-  "Momentum Boots",
-  "Powerhouse Pauldrons",
-  "Pummelers",
-  "Siphoning Wand",
-  "Slick Kicks",
-  "Strike Shot",
-  "Vicious Vambrace",
-]);
+const GEAR_NAMES = new Set<string>(Object.values(Gear));
 
 const AGE_UNIT_SECONDS: Record<string, number> = { second: 1, minute: 60, hour: 3600, day: 86400, week: 604800 };
 
@@ -75,6 +65,13 @@ function imageName(image: Markup): string | null {
 function loadoutKey(item: LoadoutItem | null, gear: boolean): string | null {
   if (!item) {
     return null;
+  }
+
+  if (!gear && item.asset) {
+    const alias = awakeningFromSourceAsset(item.asset);
+    if (alias) {
+      return alias;
+    }
   }
 
   const canonical = gear ? [...GEAR_NAMES] : Object.values(Awakening);

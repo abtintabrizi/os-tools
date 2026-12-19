@@ -59,6 +59,15 @@ export enum Awakening {
   Unstoppable = "Unstoppable",
 }
 
+const AWAKENING_ASSET_ALIASES: Readonly<Record<string, Awakening>> = {
+  "td_counterstrikehitpower.png": Awakening.HeavyHanded,
+  "td_counterstrikespeed.png": Awakening.QuickReflexes,
+};
+
+export function awakeningFromSourceAsset(asset: string): Awakening | undefined {
+  return AWAKENING_ASSET_ALIASES[asset.replace(/^asset:/iu, "").toLowerCase()];
+}
+
 export const CURRENT_AWAKENING_POOL = [
   Awakening.AdrenalineRush,
   Awakening.Berserker,

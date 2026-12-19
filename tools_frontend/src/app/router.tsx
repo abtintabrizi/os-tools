@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router-dom";
 
 import MapDraftPages from "../features/map-drafter/pages";
+import MetaPage from "../features/meta/pages/MetaPage";
 import StrikerDraftPages from "../features/striker-draft/pages";
 import TacticsPage from "../features/tactics/pages/TacticsPage";
 import Home from "./Home";
@@ -9,6 +10,7 @@ import StrikerDraft from "./StrikerDraft";
 
 export const router = createBrowserRouter([
   { path: "/tactics", element: <TacticsPage /> },
+  { path: "/meta", element: <MetaPage /> },
   {
     path: "/",
     element: <Home />,
