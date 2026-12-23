@@ -5,6 +5,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: "2026-12-23",
+    notes: [
+      "Updated the awakenings to match the December 6 patch 💀",
+      "Cleanup up the UI on the meta stats page",
+      "Added new tierlist and player tabs to the meta page",
+    ],
+  },
+  {
     date: "2026-12-19",
     notes: [
       "Added the Meta feature with global ranked striker statistics and tier ratings, filterable by role, rank, and time period",
