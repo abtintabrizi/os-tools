@@ -23,7 +23,7 @@ export function MetaFilters({
   return (
     <aside
       aria-label="Meta filters"
-      className="grid min-w-0 grid-cols-1 items-start gap-5 rounded-xl border border-white/10 bg-tools-carbon p-4 sm:grid-cols-2 lg:grid-cols-3 xl:sticky xl:top-6 xl:grid-cols-1"
+      className="grid min-w-0 grid-cols-1 items-start gap-5 rounded-xl border border-white/10 bg-tools-carbon p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1"
     >
       <div>
         <span className="block text-xs font-bold text-white/50 mb-2">Role</span>

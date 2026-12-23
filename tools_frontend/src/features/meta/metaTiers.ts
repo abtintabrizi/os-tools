@@ -53,27 +53,49 @@ export function tierScore(sample: TierSample, baseline: TierBaseline, kind: "str
   );
 }
 
-export function tierLabel(score: number | null) {
+export enum Tier {
+  SPlus = "S+",
+  S = "S",
+  A = "A",
+  B = "B",
+  C = "C",
+  D = "D",
+  F = "F",
+  Unranked = "—",
+}
+
+export const TIER_STYLES: Record<Tier, string> = {
+  [Tier.SPlus]: "text-tools-gold bg-tools-gold/10",
+  [Tier.S]: "text-tools-gold bg-tools-gold/10",
+  [Tier.A]: "text-tools-green-light bg-tools-green/10",
+  [Tier.B]: "text-tools-blue bg-tools-blue/10",
+  [Tier.C]: "text-white/75 bg-white/5",
+  [Tier.D]: "text-tools-red-light bg-tools-red/10",
+  [Tier.F]: "text-tools-red-light bg-tools-red/10",
+  [Tier.Unranked]: "text-white/40",
+};
+
+export function tierLabel(score: number | null): Tier {
   if (score === null) {
-    return "—";
+    return Tier.Unranked;
   }
   if (score >= 6) {
-    return "S+";
+    return Tier.SPlus;
   }
   if (score >= 4) {
-    return "S";
+    return Tier.S;
   }
   if (score >= 2) {
-    return "A";
+    return Tier.A;
   }
   if (score >= 0) {
-    return "B";
+    return Tier.B;
   }
   if (score >= -2) {
-    return "C";
+    return Tier.C;
   }
   if (score >= -4) {
-    return "D";
+    return Tier.D;
   }
-  return "F";
+  return Tier.F;
 }

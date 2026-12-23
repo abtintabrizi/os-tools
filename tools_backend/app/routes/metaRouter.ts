@@ -10,5 +10,8 @@ export function metaRouter(manager: MetaManager) {
     getDataset: procedure.getDataset.handler(({ input }) => {
       return manager.getDataset(input);
     }),
+    getPlayerDistribution: procedure.getPlayerDistribution.handler(() => {
+      return manager.getPlayerDistribution();
+    }),
   });
 }

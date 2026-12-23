@@ -16,3 +16,19 @@ export type MetaRow = MetaCharacterStats & {
   tier: number | null;
   baseline: TierBaseline;
 };
+
+export interface MetaStrikerView {
+  sorted: MetaRow[];
+  selectedRow?: MetaRow;
+  sort: SortState<SortKey>;
+  toggleSort: (key: SortKey) => void;
+  openStriker: (row: MetaRow) => void;
+  loading: boolean;
+  error: boolean;
+  refresh: () => void;
+  search: string;
+  setSearch: (search: string) => void;
+  hideLowSamples: boolean;
+  setHideLowSamples: (hide: boolean) => void;
+  hiddenCount: number;
+}

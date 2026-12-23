@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 
 import { number } from "../formatters";
 
-export function LowSampleWarning({ count, threshold }: { count: number; threshold: number }) {
+export function LowSampleWarning({ count, threshold, size = 14 }: { count: number; threshold: number; size?: number }) {
   const id = useId();
   const [position, setPosition] = useState<{
     left: number;
@@ -58,7 +58,7 @@ export function LowSampleWarning({ count, threshold }: { count: number; threshol
           }
         }}
       >
-        <TriangleAlert size={14} aria-hidden="true" />
+        <TriangleAlert size={size} aria-hidden="true" />
       </span>
       {position &&
         createPortal(

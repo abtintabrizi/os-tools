@@ -5,8 +5,12 @@ import {
   metaDatasetSchema,
   metaHistoryDatasetSchema,
   type MetaItemStats,
+  type PlayerDistribution,
+  playerDistributionSchema,
 } from "@os-tools/shared";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+const PLAYER_DISTRIBUTION_CACHE_MS = 5 * 60 * 1000;
 
 export class MetaManager {
   private readonly client: SupabaseClient;
@@ -14,6 +18,7 @@ export class MetaManager {
   private revision: number | null = null;
   private revisionCheckedAt = 0;
   private checkingRevision: Promise<void> | null = null;
+  private playerDistribution: { request: Promise<PlayerDistribution>; expiresAt: number } | null = null;
 
   public constructor(client?: SupabaseClient) {
     if (client) {
@@ -125,6 +130,33 @@ export class MetaManager {
     } catch (error) {
       if (this.cache.get(key) === request) {
         this.cache.delete(key);
+      }
+      throw error;
+    }
+  }
+
+  private async loadPlayerDistribution(): Promise<PlayerDistribution> {
+    const { data, error } = await this.client.rpc("get_ranked_player_distribution");
+    if (error) {
+      throw new Error(`Failed to load player distribution: ${error.message}`);
+    }
+
+    return playerDistributionSchema.parse(data);
+  }
+
+  public async getPlayerDistribution(): Promise<PlayerDistribution> {
+    if (this.playerDistribution && Date.now() < this.playerDistribution.expiresAt) {
+      return this.playerDistribution.request;
+    }
+
+    const request = this.loadPlayerDistribution();
+    this.playerDistribution = { request, expiresAt: Date.now() + PLAYER_DISTRIBUTION_CACHE_MS };
+
+    try {
+      return await request;
+    } catch (error) {
+      if (this.playerDistribution?.request === request) {
+        this.playerDistribution = null;
       }
       throw error;
     }
