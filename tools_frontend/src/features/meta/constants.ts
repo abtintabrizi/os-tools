@@ -1,6 +1,7 @@
-import { FORWARD_GEAR, Gear, GOALIE_GEAR, type MetaRank, type MetaRole } from "@os-tools/shared";
+import { FORWARD_GEAR, Gear, GOALIE_GEAR, type MetaRank, type MetaRole, type MetaWindow } from "@os-tools/shared";
 
-export type PlayingRole = Exclude<MetaRole, "All">;
+export const PLAYING_ROLES = ["Forward", "Goalie"] as const satisfies readonly MetaRole[];
+export type PlayingRole = (typeof PLAYING_ROLES)[number];
 
 export const RANK_OPTIONS: { rank: MetaRank; icons: string[] }[] = [
   { rank: "All", icons: [] },
@@ -32,3 +33,13 @@ export const GEAR_ICONS: Record<Gear, string> = {
   [Gear.StrikeShot]: "/gear/Strike_Shot.png",
   [Gear.ViciousVambrace]: "/gear/Vicious_Vambrace.png",
 };
+
+export const ROLES: MetaRole[] = ["All", ...PLAYING_ROLES];
+export const WINDOWS: { value: MetaWindow; label: string }[] = [
+  { value: "1d", label: "1D" },
+  { value: "7d", label: "7D" },
+  { value: "30d", label: "30D" },
+  { value: "patch", label: "Patch" },
+];
+export const LOW_SAMPLE_STRIKER_PICKS = 50;
+export const LOW_SAMPLE_ITEM_PICKS = 10;

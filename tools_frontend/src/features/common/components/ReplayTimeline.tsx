@@ -1,13 +1,18 @@
-import { DraftAction, type GameMap, type ReplayEvent, ReplayEventType, type Striker, Team } from "@os-tools/shared";
+import {
+  DraftAction,
+  type GameMap,
+  type MapDraftAction,
+  type ReplayEvent,
+  ReplayEventType,
+  type Striker,
+  type StrikerDraftAction,
+  Team,
+} from "@os-tools/shared";
 import { Check, X } from "lucide-react";
 
 import { MAP_METADATA, STRIKER_METADATA } from "../constants/constants";
 
-interface TimelineAction {
-  step?: number | null;
-  team: Team | null;
-  action: string;
-}
+type TimelineAction = MapDraftAction | StrikerDraftAction;
 
 interface ReplayTimelineProps {
   events: ReplayEvent[];

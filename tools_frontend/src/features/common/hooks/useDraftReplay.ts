@@ -1,17 +1,8 @@
-import { COUNTDOWN_SECONDS, type ReplayEvent, ReplayEventType, Team } from "@os-tools/shared";
+import { type CommonState, COUNTDOWN_SECONDS, ReplayEventType, Team } from "@os-tools/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-type ReplayState<Action> = {
+type ReplayState<Action> = CommonState & {
   actions: Action[];
-  step: number;
-  done: boolean;
-  readyBlue: boolean;
-  readyRed: boolean;
-  pendingBlue: string | null;
-  pendingRed: string | null;
-  stepStartedAt: number | null;
-  serverTime?: number;
-  replayEvents?: ReplayEvent[];
 };
 
 export function useDraftReplay<Action extends { step?: number | null }, T extends ReplayState<Action>>(

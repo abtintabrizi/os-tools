@@ -1,8 +1,9 @@
 import { GameMap, MIN_MAPS, Sequence, type Sequence as SequenceKey, SEQUENCE_MAPPING } from "@os-tools/shared";
 import { useEffect, useState } from "react";
 
-import { HomeButton } from "../../common/components/NavButtons";
+import { DraftSetupNavigation } from "../../common/components/DraftSetupNavigation";
 import Spinner from "../../common/components/Spinner";
+import { TeamNameFields } from "../../common/components/TeamNameFields";
 import { useToast } from "../../common/components/Toast";
 import { DEFAULT_MAPS } from "../../common/constants/constants";
 import { FORMAT_GROUPS, SEQUENCE_LABELS } from "../constants.ts";
@@ -144,51 +145,18 @@ export default function SetupPage() {
   return (
     <div className="min-h-screen flex justify-center items-center px-4 py-6">
       <div className="w-full max-w-160 flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <HomeButton />
-          <button
-            type="button"
-            onClick={handleCopyConfigLink}
-            className="text-sm font-mono text-white border border-white px-3 py-1.5 rounded-lg hover:bg-white/10 transition-colors duration-150"
-          >
-            Copy Config Link
-          </button>
-        </div>
+        <DraftSetupNavigation onCopyConfig={handleCopyConfigLink} />
         <h1 className="text-7xl font-extrabold leading-none tracking-tight">
           Map <span className="text-tools-gold">Draft</span>
         </h1>
 
-        <div className="flex flex-col gap-4 bg-tools-carbon border border-white/7 rounded-2xl p-4">
-          <div className="text-sm font-mono tracking-widest uppercase">Teams</div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold tracking-widest py-0.5 px-1.75 rounded pointer-events-none bg-tools-blue-dim text-tools-blue">
-                Blue
-              </span>
-              <input
-                className="w-full bg-tools-graphite border border-white/7 rounded-lg py-2.5 pr-3 pl-16 font-head font-semibold outline-none transition-colors duration-200 focus:border-white/15"
-                type="text"
-                placeholder="Team A"
-                maxLength={24}
-                value={blueName}
-                onChange={(e) => setBlueName(e.target.value)}
-              />
-            </div>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold tracking-widest py-0.5 px-1.75 rounded pointer-events-none bg-tools-red-dim text-tools-red">
-                Red
-              </span>
-              <input
-                className="w-full bg-tools-graphite border border-white/7 rounded-lg py-2 pr-3 pl-16 font-head font-semibold outline-none transition-colors duration-200 focus:border-white/15"
-                type="text"
-                placeholder="Team B"
-                maxLength={24}
-                value={redName}
-                onChange={(e) => setRedName(e.target.value)}
-              />
-            </div>
-          </div>
-        </div>
+        <TeamNameFields
+          blueName={blueName}
+          redName={redName}
+          setBlueName={setBlueName}
+          setRedName={setRedName}
+          compact
+        />
 
         <div className="flex flex-col gap-3 bg-tools-carbon border border-white/7 rounded-2xl p-4">
           <div className="text-sm font-mono tracking-widest uppercase">Format</div>

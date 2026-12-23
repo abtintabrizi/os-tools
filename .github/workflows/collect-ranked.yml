@@ -5,6 +5,15 @@ on:
     - cron: "0 6 * * *"
       timezone: America/New_York
   workflow_dispatch:
+    inputs:
+      start_page:
+        description: First leaderboard page to collect
+        type: number
+        default: 1
+      end_page:
+        description: Last leaderboard page to collect (inclusive)
+        type: number
+        default: 1
 
 permissions:
   contents: read
@@ -38,7 +47,8 @@ jobs:
 
       - name: Collect ranked matches
         env:
-          PAGES: ${{ github.event_name == 'schedule' && '400' || '1' }}
+          START_PAGE: ${{ github.event_name == 'schedule' && '1' || inputs.start_page }}
+          PAGES: ${{ github.event_name == 'schedule' && '400' || inputs.end_page }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: node tools_backend/dist/ranked/collectRanked.js --pages "$PAGES"
+        run: node tools_backend/dist/ranked/collectRanked.js --start-page "$START_PAGE" --pages "$PAGES"

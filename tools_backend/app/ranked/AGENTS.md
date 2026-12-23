@@ -14,8 +14,9 @@ From the repository root, use Node 24 and install the pinned workspace dependenc
 pnpm --filter @os-tools/backend collect:ranked --dry-run --pages 1 --output ranked-matches.json
 ```
 
-- `--pages` selects the first 1–400 leaderboard pages and defaults to 4. The number of distinct
-  profiles depends on the rows the site returns.
+- `--pages` selects the final leaderboard page (1–400) and defaults to 4. `--start-page` selects
+  the first page and defaults to 1. Both are inclusive. The number of distinct profiles depends on
+  the rows the site returns.
 - `--dry-run` skips loading Supabase credentials and creating a Supabase client. Without `--output`,
   it logs the first parsed match as a sample.
 - `--output` writes a JSON object with a `batches` array and a final `summary`. Each batch contains
@@ -45,8 +46,10 @@ to avoid consuming paid compute. [GitHub Actions billing](https://docs.github.co
 1. Apply the ranked schema migration if needed. In GitHub, go to **Settings → Secrets and variables →
    Actions** and add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as repository secrets.
 2. Merge the workflow and collector into the default branch. GitHub uses that branch for scheduled runs.
-3. In **Actions → Collect ranked matches**, select **Run workflow**. The manual run writes one page
-   so you can check the final run log and confirm matches and player snapshots in Supabase.
+3. In **Actions → Collect ranked matches**, select **Run workflow**. The manual run defaults to one
+   page. Set the first and last page inputs to resume from the last recorded leaderboard page
+   through page 400 after an interruption. Recollecting a page is safe because ingestion deduplicates
+   matches and unchanged snapshots.
 
 GitHub may delay scheduled runs and disables public schedules after 60 days without repository
 activity. Enable one scheduler for the collector to avoid duplicate scrapes.
@@ -82,14 +85,18 @@ for the schedule. [GitHub Actions notification settings](https://github.com/sett
 - Keep writes sequential in batches of at most 50 matches plus an optional profile snapshot.
   Workers hold the current history page and yield batches as they are consumed. Across the run,
   retain the profile URL index for deduplication and match fingerprints for summary counts.
-  Send repeat match sightings to Supabase so later profiles can supply missing IDs.
+  Send repeat match sightings to Supabase so later profiles can supply missing IDs. Retry transient
+  batch RPC failures and malformed responses up to four total attempts with 2, 4, and 8 second
+  backoff and a 30-second timeout per attempt. Log status, error details, response shape and attempt
+  counts. Permanent errors and exhausted retries stop collection with a nonzero exit.
 
 The collector logs profile rank, name, and URL, then checkpoints for leaderboard pages, profiles,
 and batches. Skipped work goes to the console and `ranked-collector-errors.jsonl` in the launch
 directory. Check `leaderboardFailures`, `profileFailures`, `profilesWithoutSnapshot`, `skippedCards`,
 and `writeFailures` in the final log. Partial failures can exit successfully. A source pause,
-no readable profiles, a failed batch RPC, or a fatal error exits nonzero. Previously committed
-batches survive an interrupted run. A rerun starts from leaderboard page 1.
+no readable profiles, an unrecoverable batch RPC failure, or a fatal error exits nonzero. Previously
+committed batches survive an interrupted run. Resume with `--start-page <page> --pages 400`, replaying
+the last page read to cover any unfinished workers. Leaderboard positions can change between runs.
 
 ## Stored data and invariants
 
