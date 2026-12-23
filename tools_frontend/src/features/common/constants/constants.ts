@@ -1,13 +1,16 @@
 import { Awakening, GameMap, Striker } from "@os-tools/shared";
 
-export interface MapVariant {
-  name: string;
+interface MapImages {
   image?: string;
   icon?: string;
   blurredImage?: string;
 }
 
-export interface MapMetadata extends Omit<MapVariant, "name"> {
+export interface MapVariant extends MapImages {
+  name: string;
+}
+
+export interface MapMetadata extends MapImages {
   variants?: MapVariant[];
 }
 

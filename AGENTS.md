@@ -24,6 +24,10 @@ guidance when it changes during a task.
 - Within functions, group related declarations and operations, and separate validation,
   state changes, persistence, notifications, and return values where applicable.
 - Keep related simple constants together; separate distinct constant tables and type declarations.
+- Prefer existing named types and constants over raw string literals for field selections and
+  named domain values. Pass the existing state type when a component already receives that state
+  instead of spelling out its property names in `Pick` or `Omit`. Derive narrower domain types from
+  existing enums or constants where appropriate. Preserve literal UI copy and serialized formats.
 - Do not insert a blank line after every statement or between every object field.
 - Prettier preserves intentional blank lines but does not add logical grouping for you.
   Review readability manually after formatting.
@@ -108,7 +112,17 @@ Each feature follows the same internal pattern:
 - `constants.ts` — frontend defaults and presentation configuration; game rules live in shared
 - `types/` — local presentation types; import common state types directly from shared
 
-The router (`src/app/router.tsx`) nests the three pages under each feature path (`/map-draft`, `/striker-draft`).
+The router (`src/app/routes/index.tsx`) assembles feature route definitions from `src/app/routes/`.
+Each feature has an outlet and an index page. Draft routes wrap their outlets in the corresponding
+context provider so state survives navigation through setup, lobby, and draft. Meta and tactics
+have index routes under `/meta` and `/tactics` respectively.
+
+Keep pages focused on composing feature components and coordinating state. Extract self-contained
+UI sections into the feature's `components/` directory, data fetching and stateful behavior into
+`hooks/`, and pure presentation calculations into local modules. Shared draft UI and timing logic
+belong in `features/common/` when both draft features use them.
+Small UI sections used by a single page can be top-level components in that page's file. Use
+clear component boundaries for meaningful sections, even when there is no other consumer.
 
 Room identity and side assignment live in URL params (`?room=XXXXX&side=blue`). The context reads these on mount and navigates accordingly — if a user lands on the base path with both params set, they're forwarded directly to the draft page.
 

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { open, rename, rm } from "node:fs/promises";
 import { resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -28,6 +29,8 @@ const logger = new LoggerManager("rankedCollector");
 const MAX_BATCH_SIZE = 50;
 const MATCH_LOOKBACK_MS = 48 * 60 * 60 * 1000;
 const MAX_CONCURRENT_REQUESTS = 5;
+const MAX_WRITE_ATTEMPTS = 4;
+const WRITE_TIMEOUT_MS = 30_000;
 
 interface RankedBatch {
   matches: RankedMatch[];
@@ -62,6 +65,7 @@ type ReportFailure = (message: string, fields: Record<string, unknown>, level?: 
 
 async function* getProfiles(
   getHtml: RankedSourceClient,
+  startPage: number,
   pages: number,
   progress: CrawlProgress,
   reportFailure: ReportFailure,
@@ -69,7 +73,7 @@ async function* getProfiles(
 ): AsyncGenerator<RankedProfile, void> {
   const ranksByUrl = new Map<string, number>();
 
-  for (let page = 1; page <= pages && !progress.sourcePaused && !signal.aborted; page += 1) {
+  for (let page = startPage; page <= pages && !progress.sourcePaused && !signal.aborted; page += 1) {
     const url = `${STATS_ORIGIN}/leaderboards${page === 1 ? "" : `?page=${page}`}`;
     logger.info("Reading ranked leaderboard page", { page, pages, url });
 
@@ -127,7 +131,7 @@ async function* getProfiles(
   }
 
   if (!progress.profiles && !progress.sourcePaused && !signal.aborted) {
-    throw new Error(`No ranked profiles collected from ${pages} leaderboard pages`);
+    throw new Error(`No ranked profiles collected from leaderboard pages ${startPage}–${pages}`);
   }
 }
 
@@ -264,10 +268,15 @@ async function* collectProfileBatches(
   }
 }
 
-async function* collectBatches(pages: number, progress: CrawlProgress, reportFailure: ReportFailure) {
+async function* collectBatches(
+  startPage: number,
+  pages: number,
+  progress: CrawlProgress,
+  reportFailure: ReportFailure,
+) {
   const run = new AbortController();
   const getHtml = createRankedSourceClient(run.signal);
-  const profiles = getProfiles(getHtml, pages, progress, reportFailure, run.signal);
+  const profiles = getProfiles(getHtml, startPage, pages, progress, reportFailure, run.signal);
   const workers = Array.from({ length: MAX_CONCURRENT_REQUESTS }, () => {
     return collectProfileBatches(getHtml, profiles, progress, reportFailure, run.signal);
   });
@@ -320,26 +329,75 @@ async function* collectBatches(pages: number, progress: CrawlProgress, reportFai
   }
 }
 
-async function persistBatch(client: SupabaseClient, batch: RankedBatch): Promise<BatchResult> {
-  const { data, error } = await client.rpc("ingest_ranked_batch", {
+async function persistBatch(
+  client: SupabaseClient,
+  batch: RankedBatch,
+  context: Record<string, unknown>,
+  reportFailure: ReportFailure,
+): Promise<BatchResult> {
+  const payload = {
     p_matches: batch.matches.map(rankedMatchForStorage),
     p_snapshot: batch.playerSnapshot,
-  });
-  const result = data as BatchResult | null;
+  };
 
-  if (
-    error ||
-    typeof result?.inserted !== "number" ||
-    typeof result.existing !== "number" ||
-    !Array.isArray(result.rejected)
-  ) {
-    throw new Error(`Ranked batch write failed (${error?.code || "unexpected result"})`);
+  for (let attempt = 1; attempt <= MAX_WRITE_ATTEMPTS; attempt += 1) {
+    const { data, error, status, statusText } = await client
+      .rpc("ingest_ranked_batch", payload)
+      .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+    const result = data as BatchResult | null;
+
+    if (
+      !error &&
+      typeof result?.inserted === "number" &&
+      typeof result.existing === "number" &&
+      Array.isArray(result.rejected)
+    ) {
+      return result;
+    }
+
+    const retryable =
+      !error ||
+      status === 0 ||
+      status === 408 ||
+      status === 429 ||
+      status >= 500 ||
+      ["40001", "40P01", "55P03", "57014"].includes(error.code);
+    const retry = retryable && attempt < MAX_WRITE_ATTEMPTS;
+    const delayMs = 2 ** attempt * 1000;
+    await reportFailure(
+      "Ranked batch write attempt failed",
+      {
+        ...context,
+        attempt,
+        maxAttempts: MAX_WRITE_ATTEMPTS,
+        status,
+        statusText,
+        databaseError: error
+          ? { code: error.code, message: error.message, details: error.details, hint: error.hint }
+          : null,
+        responseType: data === null ? "null" : typeof data,
+        responseKeys: data && typeof data === "object" ? Object.keys(data) : undefined,
+        matchCount: batch.matches.length,
+        retryable,
+        retryDelayMs: retry ? delayMs : null,
+      },
+      retry ? "WARNING" : "ERROR",
+    );
+
+    if (!retry) {
+      throw new Error(
+        `Ranked batch write failed (${error?.code || statusText || "unexpected result"}) after ${attempt} attempt(s)`,
+      );
+    }
+
+    await sleep(delayMs);
   }
 
-  return result;
+  throw new Error("Ranked batch write attempts exhausted");
 }
 
 async function runCollection(
+  startPage: number,
   pages: number,
   dryRun: boolean,
   path: string | null,
@@ -373,7 +431,7 @@ async function runCollection(
   try {
     await output?.writeFile('{"batches":[');
 
-    for await (const { batch, profile, url } of collectBatches(pages, progress, reportFailure)) {
+    for await (const { batch, profile, url } of collectBatches(startPage, pages, progress, reportFailure)) {
       batchNumber += 1;
       const context = { batch: batchNumber, rank: profile.rank, player: profile.name, url };
       const sample = batch.matches[0];
@@ -403,7 +461,7 @@ async function runCollection(
       let result: BatchResult | undefined;
       if (client) {
         try {
-          result = await persistBatch(client, batch);
+          result = await persistBatch(client, batch, context, reportFailure);
         } catch (error) {
           await reportFailure("Failed to write ranked batch", { ...context, error }, "ERROR");
           process.exitCode = 1;
@@ -432,6 +490,7 @@ async function runCollection(
 
     const summary = {
       dryRun,
+      startPage,
       pages,
       ...progress,
       rankedSightings,
@@ -464,12 +523,21 @@ async function runCollection(
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { "dry-run": { type: "boolean" }, pages: { type: "string", default: "4" }, output: { type: "string" } },
+    options: {
+      "dry-run": { type: "boolean" },
+      "start-page": { type: "string", default: "1" },
+      pages: { type: "string", default: "4" },
+      output: { type: "string" },
+    },
   });
   const pages = Number(values.pages);
+  const startPage = Number(values["start-page"]);
 
   if (!/^\d+$/u.test(values.pages) || pages < 1 || pages > 400) {
     throw new Error("--pages must be an integer from 1 to 400");
+  }
+  if (!/^\d+$/u.test(values["start-page"]) || startPage < 1 || startPage > pages) {
+    throw new Error("--start-page must be an integer from 1 through --pages");
   }
   if (values.output !== undefined && !values.output.trim()) {
     throw new Error("--output requires a file path");
@@ -502,6 +570,7 @@ async function main(): Promise<void> {
   };
 
   logger.info("Collecting ranked history", {
+    startPage,
     pages,
     dryRun,
     runId,
@@ -511,7 +580,7 @@ async function main(): Promise<void> {
   });
 
   try {
-    await runCollection(pages, dryRun, path, reportFailure);
+    await runCollection(startPage, pages, dryRun, path, reportFailure);
   } catch (error) {
     await reportFailure("Ranked collection failed", { error }, "ERROR");
     process.exitCode = 1;
