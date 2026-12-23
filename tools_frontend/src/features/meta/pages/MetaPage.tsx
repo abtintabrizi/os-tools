@@ -1,16 +1,14 @@
 import type { MetaRank, MetaRole, MetaWindow } from "@os-tools/shared";
-import { ChartNoAxesCombined } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Outlet } from "react-router-dom";
 
-import { HomeButton } from "../../common/components/NavButtons";
 import { MetaFilters } from "../components/MetaFilters";
 import { StrikerDetails } from "../components/StrikerDetails";
-import { StrikerTable } from "../components/StrikerTable";
 import { LOW_SAMPLE_STRIKER_PICKS, PLAYING_ROLES, WINDOWS } from "../constants";
 import { formatDateRange, normalize, number, rate, strikerName } from "../formatters";
 import { useMetaStats } from "../hooks/useMetaStats";
 import { tierBaseline, tierScore } from "../metaTiers";
-import type { MetaRow, SelectedStriker, SortKey, SortState } from "../types";
+import type { MetaRow, MetaStrikerView, SelectedStriker, SortKey, SortState } from "../types";
 
 export default function MetaPage() {
   const [rank, setRank] = useState<MetaRank>("Challenger+");
@@ -86,30 +84,27 @@ export default function MetaPage() {
     setSort((previous) => ({ key, descending: previous.key === key ? !previous.descending : key !== "character" }));
   }
 
-  return (
-    <main className="min-h-screen mx-auto max-w-[1600px] px-4 py-8 sm:px-8 lg:py-12">
-      <HomeButton />
-      <header className="mt-7 mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="flex gap-3 items-center">
-            <ChartNoAxesCombined className="text-tools-gold" size={32} />
-            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight">Meta</h1>
-          </div>
-          <p className="mt-2 text-white/55 text-sm">Global competitive data</p>
-        </div>
-        {stats && (
-          <div className="text-right">
-            <p className="text-2xl font-bold tabular-nums">
-              {number(stats.matches)} <span className="text-sm text-white/55">matches</span>
-            </p>
-            {stats.startDay && stats.endDay && (
-              <p className="text-xs text-white/50 mt-1">{formatDateRange(stats.startDay, stats.endDay)}</p>
-            )}
-          </div>
-        )}
-      </header>
+  const view: MetaStrikerView = {
+    sorted,
+    selectedRow,
+    sort,
+    toggleSort,
+    openStriker,
+    loading,
+    error,
+    refresh,
+    search,
+    setSearch,
+    hideLowSamples,
+    setHideLowSamples,
+    hiddenCount: rows.filter(
+      (row) => row.picks < LOW_SAMPLE_STRIKER_PICKS && normalize(row.character).includes(normalize(search)),
+    ).length,
+  };
 
-      <div className="grid items-start gap-5 xl:grid-cols-[16rem_minmax(0,1fr)]">
+  return (
+    <div className="grid items-start gap-5 xl:grid-cols-[16rem_minmax(0,1fr)]">
+      <div className="grid gap-3 xl:sticky xl:top-24">
         <MetaFilters
           rank={rank}
           setRank={setRank}
@@ -119,64 +114,56 @@ export default function MetaPage() {
           setWindow={setWindow}
         />
 
-        <div className="min-w-0">
-          {loading && !stats && (
-            <div className="p-10 text-center text-white/60 rounded-xl bg-tools-carbon" role="status">
-              Loading ranked statistics…
-            </div>
-          )}
-          {error && !stats && (
-            <div className="p-10 text-center rounded-xl bg-tools-carbon" role="alert">
-              <p className="text-white/70">Could not load ranked statistics.</p>
-              <button className="mt-4 rounded-md bg-tools-gold px-4 py-2 text-black font-bold" onClick={refresh}>
-                Try again
-              </button>
-            </div>
-          )}
-          {stats && (
-            <>
-              <StrikerTable
-                sorted={sorted}
-                selectedRow={selectedRow}
-                sort={sort}
-                toggleSort={toggleSort}
-                openStriker={openStriker}
-                loading={loading}
-                error={error}
-                refresh={refresh}
-                search={search}
-                setSearch={setSearch}
-                hideLowSamples={hideLowSamples}
-                setHideLowSamples={setHideLowSamples}
-                hiddenCount={
-                  rows.filter(
-                    (row) =>
-                      row.picks < LOW_SAMPLE_STRIKER_PICKS && normalize(row.character).includes(normalize(search)),
-                  ).length
-                }
-              />
-              {selected && (
-                <StrikerDetails
-                  selected={selected}
-                  selectedRow={selectedRow}
-                  itemRole={itemRole}
-                  rank={rank}
-                  period={WINDOWS.find((option) => option.value === window)?.label ?? window}
-                  items={items}
-                  itemsError={itemsError}
-                  refreshItems={refreshItems}
-                  history={
-                    itemDataset?.find(
-                      (entry) => entry.rank === rank && entry.role === itemRole && entry.window === "patch",
-                    )?.stats.history ?? []
-                  }
-                  onClose={() => setSelected(null)}
-                />
-              )}
-            </>
-          )}
-        </div>
+        {stats && (
+          <div className="rounded-xl border border-white/10 bg-tools-carbon px-4 py-3">
+            <p className="text-xl font-bold tabular-nums">
+              {number(stats.matches)} <span className="text-sm text-white/55">matches</span>
+            </p>
+            {stats.startDay && stats.endDay && (
+              <p className="mt-1 text-xs text-white/50">{formatDateRange(stats.startDay, stats.endDay)}</p>
+            )}
+          </div>
+        )}
       </div>
-    </main>
+
+      <div className="min-w-0">
+        {loading && !stats && (
+          <div className="p-10 text-center text-white/60 rounded-xl bg-tools-carbon" role="status">
+            Loading ranked statistics…
+          </div>
+        )}
+        {error && !stats && (
+          <div className="p-10 text-center rounded-xl bg-tools-carbon" role="alert">
+            <p className="text-white/70">Could not load ranked statistics.</p>
+            <button className="mt-4 rounded-md bg-tools-gold px-4 py-2 text-black font-bold" onClick={refresh}>
+              Try again
+            </button>
+          </div>
+        )}
+        {stats && (
+          <>
+            <Outlet context={view} />
+            {selected && (
+              <StrikerDetails
+                selected={selected}
+                selectedRow={selectedRow}
+                itemRole={itemRole}
+                rank={rank}
+                period={WINDOWS.find((option) => option.value === window)?.label ?? window}
+                items={items}
+                itemsError={itemsError}
+                refreshItems={refreshItems}
+                history={
+                  itemDataset?.find(
+                    (entry) => entry.rank === rank && entry.role === itemRole && entry.window === "patch",
+                  )?.stats.history ?? []
+                }
+                onClose={() => setSelected(null)}
+              />
+            )}
+          </>
+        )}
+      </div>
+    </div>
   );
 }

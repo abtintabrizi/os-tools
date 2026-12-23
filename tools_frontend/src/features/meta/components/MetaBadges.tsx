@@ -1,22 +1,11 @@
 import { Shield, Swords } from "lucide-react";
 
 import type { PlayingRole } from "../constants";
-import { tierLabel } from "../metaTiers";
+import { TIER_STYLES, tierLabel } from "../metaTiers";
 
 export function TierBadge({ score }: { score: number | null }) {
   const tier = tierLabel(score);
-  const color =
-    tier === "S+" || tier === "S"
-      ? "text-tools-gold bg-tools-gold/10"
-      : tier === "A"
-        ? "text-tools-green-light bg-tools-green/10"
-        : tier === "B"
-          ? "text-tools-blue bg-tools-blue/10"
-          : tier === "C"
-            ? "text-white/75 bg-white/5"
-            : tier === "—"
-              ? "text-white/40"
-              : "text-tools-red-light bg-tools-red/10";
+  const color = TIER_STYLES[tier];
 
   return (
     <span className={`inline-flex min-w-10 justify-center rounded-md px-2 py-1 font-bold tabular-nums ${color}`}>
@@ -25,7 +14,15 @@ export function TierBadge({ score }: { score: number | null }) {
   );
 }
 
-export function RoleIcon({ role, selected = false }: { role: PlayingRole; selected?: boolean }) {
+export function RoleIcon({
+  role,
+  selected = false,
+  size = 18,
+}: {
+  role: PlayingRole;
+  selected?: boolean;
+  size?: number;
+}) {
   const Icon = role === "Goalie" ? Shield : Swords;
   const color =
     role === "Goalie"
@@ -41,7 +38,7 @@ export function RoleIcon({ role, selected = false }: { role: PlayingRole; select
       title={role}
       aria-label={role}
     >
-      <Icon size={18} aria-hidden="true" />
+      <Icon size={size} aria-hidden="true" />
       <span className="sr-only">{role}</span>
     </span>
   );

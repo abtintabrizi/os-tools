@@ -13,6 +13,7 @@ guidance when it changes during a task.
   [ranked collector guide](tools_backend/app/ranked/AGENTS.md) for scraper work.
 - For shared package work, read the [shared package guide](tools_shared/AGENTS.md).
 - For tactics whiteboard work, read the [tactics guide](tools_frontend/src/features/tactics/AGENTS.md).
+- For Meta frontend work, read the [Meta guide](tools_frontend/src/features/meta/AGENTS.md).
 
 - Always use explicit braced blocks for control flow (`if`, `else`, loops, and similar
   statements), even for one statement. Put statements on their own lines.

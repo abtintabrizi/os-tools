@@ -4,6 +4,18 @@ export enum Team {
   Spectator = "spectator",
 }
 
+export enum PlayerRank {
+  Rookie = "Rookie",
+  Bronze = "Bronze",
+  Silver = "Silver",
+  Gold = "Gold",
+  Platinum = "Platinum",
+  Diamond = "Diamond",
+  Challenger = "Challenger",
+  Omega = "Omega",
+  ProLeague = "Pro League",
+}
+
 export enum DraftAction {
   Ban = "ban",
   Pick = "pick",

@@ -224,3 +224,12 @@ resolve the Heavy Handed and Quick Reflexes source asset aliases; historical ite
 legacy aliases are combined before serving the cache. Awakening positions reflect the source
 chronology and are not displayed as draft pick positions. Striker details also request daily
 patch history from `get_ranked_meta_patch_history` and cache it with the character dataset.
+
+The `meta/getPlayerDistribution` endpoint uses the service-role-only
+`public.get_ranked_player_distribution()` query. It deduplicates identified participants in the
+last seven days of recorded ranked matches, then joins their latest player snapshots. The
+distribution excludes null ratings and returns both the rated and identified player counts.
+Player ranks are individual brackets; do not group Challenger, Omega and Pro League here.
+The source LP progression places Bronze at 1,100, Silver at 1,400, Gold at 1,700, Platinum at
+2,000, Diamond at 2,300, Challenger at 2,600, Omega at 2,900, and estimates Pro League at 3,000.
+The backend caches this read for five minutes independently of the daily aggregation revision.

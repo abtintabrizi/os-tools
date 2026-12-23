@@ -1,9 +1,23 @@
-import { Outlet, type RouteObject } from "react-router-dom";
+import type { RouteObject } from "react-router-dom";
 
+import { META_BASE_PATH, MetaTab } from "../../features/meta/constants";
+import MetaLayout from "../../features/meta/pages/MetaLayout";
 import MetaPage from "../../features/meta/pages/MetaPage";
+import MetaPlayersPage from "../../features/meta/pages/MetaPlayersPage";
+import MetaStatsPage from "../../features/meta/pages/MetaStatsPage";
+import MetaTierlistPage from "../../features/meta/pages/MetaTierlistPage";
 
 export const metaRoute: RouteObject = {
-  path: "/meta",
-  element: <Outlet />,
-  children: [{ index: true, element: <MetaPage /> }],
+  path: META_BASE_PATH,
+  element: <MetaLayout />,
+  children: [
+    {
+      element: <MetaPage />,
+      children: [
+        { index: true, element: <MetaStatsPage /> },
+        { path: MetaTab.Tierlist, element: <MetaTierlistPage /> },
+      ],
+    },
+    { path: MetaTab.Players, element: <MetaPlayersPage /> },
+  ],
 };
