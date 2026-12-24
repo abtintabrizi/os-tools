@@ -7,6 +7,7 @@ import {
   type MetaWindow,
   PlayerRank,
 } from "@os-tools/shared";
+import { Shield, Swords } from "lucide-react";
 
 export const META_BASE_PATH = "/meta";
 
@@ -16,6 +17,9 @@ export enum MetaTab {
   Players = "players",
 }
 
+export const CUSTOM_TIERLIST_ROUTE = `${MetaTab.Tierlist}/custom`;
+export const CUSTOM_TIERLIST_PATH = `${META_BASE_PATH}/${CUSTOM_TIERLIST_ROUTE}`;
+
 export const META_TABS = [
   { tab: MetaTab.Stats, label: "Stats" },
   { tab: MetaTab.Tierlist, label: "Tierlist" },
@@ -24,6 +28,8 @@ export const META_TABS = [
 
 export const PLAYING_ROLES = ["Forward", "Goalie"] as const satisfies readonly MetaRole[];
 export type PlayingRole = (typeof PLAYING_ROLES)[number];
+
+export const ROLE_ICONS = { Forward: Swords, Goalie: Shield };
 
 export const PLAYER_RANK_ICONS: Record<PlayerRank, string> = {
   [PlayerRank.Rookie]: "/ranks/Rank_Rookie_Low.png",

@@ -1,7 +1,7 @@
+import { downloadCanvasPng, loadImage } from "../../common/util/images";
 import { BOARD_HEIGHT, BOARD_WIDTH, CORE_CROP, CORE_SIZE, PIECE_SIZE, TEAM_COLORS } from "../constants";
 import type { BoardState, Point } from "../types";
 import { arrowHead } from "./geometry";
-import { loadImage } from "./images";
 
 export async function exportImage(board: BoardState, map: { name: string; image: string }) {
   const sources = [...new Set([map.image, ...board.pieces.map((p) => p.icon)])];
@@ -77,14 +77,5 @@ export async function exportImage(board: BoardState, map: { name: string; image:
     }
   }
 
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((result) => (result ? resolve(result) : reject(new Error("Could not create PNG."))), "image/png"),
-  );
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `tactics-${map.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await downloadCanvasPng(canvas, `tactics-${map.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`);
 }

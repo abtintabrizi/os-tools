@@ -1,6 +1,4 @@
-import { Shield, Swords } from "lucide-react";
-
-import type { PlayingRole } from "../constants";
+import { type PlayingRole, ROLE_ICONS } from "../constants";
 import { TIER_STYLES, tierLabel } from "../metaTiers";
 
 export function TierBadge({ score }: { score: number | null }) {
@@ -23,7 +21,7 @@ export function RoleIcon({
   selected?: boolean;
   size?: number;
 }) {
-  const Icon = role === "Goalie" ? Shield : Swords;
+  const Icon = ROLE_ICONS[role];
   const color =
     role === "Goalie"
       ? selected

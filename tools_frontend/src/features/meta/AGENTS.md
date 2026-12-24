@@ -14,6 +14,10 @@ database aggregation details live in the [ranked collector guide](../../../../to
   apply to their own table or tierlist. Gear and awakening filters remain independent.
 - `metaTiers.ts` defines the tier thresholds and presentation colors. Use the same tier labels
   for both the table and tierlist. Tierlist cards open the same detail dialog as table rows.
+- `pages/CustomTierlistPage.tsx` is a client-only editor at `/meta/tierlist/custom`.
+  `customTierlist.ts` keeps one placement per striker and role. The hook persists the board in
+  local storage; filtering and resetting one role preserves the other role's placements.
+  PNG export renders the visible ranked tiers using the shared portraits and role icons.
 - Players uses a rolling seven-day sample of uniquely identified players in recorded ranked
   matches. The latest recorded LP determines the rank; players without a known rating are
   excluded from the distribution denominator. Percentiles are cumulative shares at or below a

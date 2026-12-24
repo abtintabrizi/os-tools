@@ -1,0 +1,113 @@
+import type { MetaRole } from "@os-tools/shared";
+import { Download, RotateCcw } from "lucide-react";
+import { useState } from "react";
+import { useLocation } from "react-router-dom";
+
+import { CustomTierlistLane } from "../components/CustomTierlistLane";
+import { RoleSelector } from "../components/RoleSelector";
+import { ROLES } from "../constants";
+import { getTierlistEntries, RANKED_TIERS, type TierlistEntryId, type TierlistPlacement } from "../customTierlist";
+import { useCustomTierlist } from "../hooks/useCustomTierlist";
+import { Tier } from "../metaTiers";
+import { exportCustomTierlist } from "../util/exportCustomTierlist";
+
+export default function CustomTierlistPage() {
+  const location = useLocation();
+  const [role, setRole] = useState<MetaRole>(() => ROLES.find((value) => value === location.state?.role) ?? "All");
+  const { board, saved, move, reset } = useCustomTierlist();
+  const [selected, setSelected] = useState<TierlistEntryId | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const hasRanked = RANKED_TIERS.some((tier) => getTierlistEntries(board, tier, role).length > 0);
+
+  function changeRole(value: MetaRole) {
+    setSelected(null);
+    setRole(value);
+  }
+
+  function place(id: TierlistEntryId, target: TierlistPlacement) {
+    move(id, target);
+    setSelected(null);
+  }
+
+  async function download() {
+    setExporting(true);
+    setError(null);
+    try {
+      await exportCustomTierlist(board, role);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not export the tierlist.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-5">
+      <section className="rounded-xl border border-white/10 bg-tools-carbon p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-extrabold">Custom tierlist</h2>
+            <p className="mt-1 text-sm text-white/55">
+              Drag strikers into tiers or select a portrait and click a tier.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!hasRanked}
+              onClick={() => {
+                reset(role);
+                setSelected(null);
+              }}
+              className="flex h-10 items-center gap-2 rounded-lg border border-white/10 px-4 text-sm font-bold transition-colors enabled:hover:bg-white/10 disabled:cursor-default! disabled:opacity-50"
+              title="Reset current role rankings"
+            >
+              <RotateCcw size={16} /> Reset
+            </button>
+            <button
+              type="button"
+              disabled={!hasRanked || exporting}
+              onClick={download}
+              className="flex h-10 items-center gap-2 rounded-lg bg-tools-gold px-4 text-sm font-bold text-black transition-colors enabled:hover:brightness-110 disabled:cursor-default! disabled:opacity-50"
+            >
+              <Download size={16} /> {exporting ? "Exporting…" : "Download PNG"}
+            </button>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <RoleSelector role={role} setRole={changeRole} />
+          <p role="status" className="text-xs text-white/50">
+            {saved ? "Saved locally" : "Changes could not be saved"}
+          </p>
+        </div>
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-tools-red-light">
+            {error}
+          </p>
+        )}
+      </section>
+      <div className="overflow-hidden rounded-xl border border-white/10 bg-tools-carbon divide-y divide-white/10">
+        {RANKED_TIERS.map((tier) => (
+          <CustomTierlistLane
+            key={tier}
+            tier={tier}
+            entries={getTierlistEntries(board, tier, role)}
+            selected={selected}
+            onSelect={(id) => setSelected((previous) => (previous === id ? null : id))}
+            onMove={place}
+          />
+        ))}
+      </div>
+      <div className="overflow-hidden rounded-xl border border-white/10 bg-tools-carbon">
+        <CustomTierlistLane
+          tier={Tier.Unranked}
+          entries={getTierlistEntries(board, Tier.Unranked, role)}
+          selected={selected}
+          onSelect={(id) => setSelected((previous) => (previous === id ? null : id))}
+          onMove={place}
+        />
+      </div>
+    </div>
+  );
+}
