@@ -1,5 +1,6 @@
 import { type PlayerDistribution, PlayerRank } from "@os-tools/shared";
-import { Users } from "lucide-react";
+import { ChevronRight, Users } from "lucide-react";
+import { Fragment, useState } from "react";
 
 import { PLAYER_RANK_ICONS } from "../constants";
 import { formatDateRange, number, percent, rate } from "../formatters";
@@ -38,9 +39,7 @@ export default function MetaPlayersPage() {
             <p className="text-2xl font-bold tabular-nums">
               {number(data.ratedPlayers)} <span className="text-sm text-white/55">rated players</span>
             </p>
-            <p className="text-xs text-white/50">
-              {number(data.activePlayers)} identified · {formatDateRange(data.asOf, data.asOf)}
-            </p>
+            <p className="text-xs text-white/50">{formatDateRange(data.asOf, data.asOf)}</p>
           </div>
         )}
       </div>
@@ -64,13 +63,27 @@ export default function MetaPlayersPage() {
 
 function PlayerRankTable({ distribution }: { distribution: PlayerDistribution }) {
   const { ranks, ratedPlayers } = distribution;
+  const [expanded, setExpanded] = useState<Set<PlayerRank>>(() => new Set());
   const maxCount = Math.max(1, ...ranks.map((rank) => rank.players));
   let cumulative = 0;
+
+  function toggle(rank: PlayerRank) {
+    setExpanded((previous) => {
+      const next = new Set(previous);
+      if (next.has(rank)) {
+        next.delete(rank);
+      } else {
+        next.add(rank);
+      }
+      return next;
+    });
+  }
 
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm tabular-nums">
+        <table className="w-full min-w-[760px] table-fixed text-sm tabular-nums">
+          <RankTableColumns />
           <thead className="bg-tools-graphite text-white/60">
             <tr>
               <th scope="col" className="px-5 py-3 text-left">
@@ -79,7 +92,7 @@ function PlayerRankTable({ distribution }: { distribution: PlayerDistribution })
               <th scope="col" className="px-4 py-3 text-center">
                 Players
               </th>
-              <th scope="col" className="w-2/5 px-4 py-3 text-left">
+              <th scope="col" className="px-4 py-3 text-left">
                 Distribution
               </th>
               <th scope="col" className="px-4 py-3 text-center">
@@ -91,33 +104,104 @@ function PlayerRankTable({ distribution }: { distribution: PlayerDistribution })
             </tr>
           </thead>
           <tbody>
-            {ranks.map(({ rank, players }) => {
-              const topPercent = rate(ratedPlayers - cumulative, ratedPlayers);
+            {ranks.map(({ rank, players, subranks = [] }) => {
+              const beforeRank = cumulative;
               cumulative += players;
+              let beforeSubrank = beforeRank;
+              const isExpanded = expanded.has(rank);
 
               return (
-                <tr key={rank} className="border-t border-white/5 transition-colors hover:bg-white/5">
-                  <th scope="row" className="px-5 py-3 text-left font-semibold">
-                    <div className="flex items-center gap-3 whitespace-nowrap">
-                      <img src={PLAYER_RANK_ICONS[rank]} alt="" className="size-9 shrink-0 object-contain" />
-                      {rank}
-                    </div>
-                  </th>
-                  <td className="px-4 py-3 text-center">{number(players)}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="h-3 flex-1 overflow-hidden rounded-full bg-white/5" aria-hidden="true">
+                <Fragment key={rank}>
+                  <tr
+                    onClick={subranks.length > 0 ? () => toggle(rank) : undefined}
+                    className={`border-t border-white/5 transition-colors ${subranks.length > 0 ? "cursor-pointer hover:bg-white/5" : ""}`}
+                  >
+                    <th scope="row" className="px-5 py-3 text-left font-semibold">
+                      {subranks.length > 0 ? (
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            toggle(rank);
+                          }}
+                          className="flex w-full items-center gap-3 whitespace-nowrap text-left"
+                        >
+                          <ChevronRight
+                            size={16}
+                            className={`shrink-0 text-white/50 transition-transform ${isExpanded ? "rotate-90" : ""}`}
+                          />
+                          <img src={PLAYER_RANK_ICONS[rank]} alt="" className="size-9 shrink-0 object-contain" />
+                          <span>
+                            {rank}
+                            {rank === PlayerRank.Rookie && (
+                              <span className="block text-xs font-normal text-tools-gold/80">
+                                Data may be incomplete
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-3 whitespace-nowrap pl-7">
+                          <img src={PLAYER_RANK_ICONS[rank]} alt="" className="size-9 shrink-0 object-contain" />
+                          {rank}
+                        </div>
+                      )}
+                    </th>
+                    <RankMetrics
+                      rank={rank}
+                      players={players}
+                      ratedPlayers={ratedPlayers}
+                      before={beforeRank}
+                      maxCount={maxCount}
+                    />
+                  </tr>
+                  {subranks.length > 0 && (
+                    <tr aria-hidden={!isExpanded}>
+                      <td colSpan={5} className="p-0">
                         <div
-                          className={`h-full rounded-full ${RANK_COLORS[rank]}`}
-                          style={{ width: `${(players / maxCount) * 100}%` }}
-                        />
-                      </div>
-                      <span className="w-12 shrink-0 text-right">{percent(rate(players, ratedPlayers))}</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-center font-semibold">{percent(rate(cumulative, ratedPlayers))}</td>
-                  <td className="px-5 py-3 text-center text-white/65">{percent(topPercent)}</td>
-                </tr>
+                          className={`grid transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none ${isExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+                        >
+                          <div className="min-h-0 overflow-hidden">
+                            <table className="w-full table-fixed text-sm tabular-nums" aria-label={`${rank} subranks`}>
+                              <RankTableColumns />
+                              <tbody>
+                                {subranks.map(({ subrank, players: subrankPlayers }) => {
+                                  const before = beforeSubrank;
+                                  beforeSubrank += subrankPlayers;
+                                  return (
+                                    <tr
+                                      key={subrank}
+                                      className="border-t border-white/5 bg-tools-void/35 text-white/75 transition-colors hover:bg-white/5"
+                                    >
+                                      <th scope="row" className="px-5 py-2 text-left font-medium">
+                                        <div className="flex items-center gap-3 whitespace-nowrap pl-10">
+                                          <img
+                                            src={`/ranks/Rank_${rank}_${subrank}.png`}
+                                            alt=""
+                                            className="size-7 shrink-0 object-contain"
+                                          />
+                                          {subrank} {rank}
+                                        </div>
+                                      </th>
+                                      <RankMetrics
+                                        rank={rank}
+                                        players={subrankPlayers}
+                                        ratedPlayers={ratedPlayers}
+                                        before={before}
+                                        maxCount={maxCount}
+                                      />
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               );
             })}
           </tbody>
@@ -127,6 +211,51 @@ function PlayerRankTable({ distribution }: { distribution: PlayerDistribution })
         Percentile is the share of rated players at or below each rank. Top % is the share at or above the rank. Ranks
         use the latest known LP, with Pro League estimated at 3,000 LP and above.
       </p>
+    </>
+  );
+}
+
+function RankTableColumns() {
+  return (
+    <colgroup>
+      <col className="w-[30%]" />
+      <col className="w-[12%]" />
+      <col className="w-[34%]" />
+      <col className="w-[12%]" />
+      <col className="w-[12%]" />
+    </colgroup>
+  );
+}
+
+function RankMetrics({
+  rank,
+  players,
+  ratedPlayers,
+  before,
+  maxCount,
+}: {
+  rank: PlayerRank;
+  players: number;
+  ratedPlayers: number;
+  before: number;
+  maxCount: number;
+}) {
+  return (
+    <>
+      <td className="px-4 py-3 text-center">{number(players)}</td>
+      <td className="px-4 py-3">
+        <div className="flex items-center gap-3">
+          <div className="h-3 flex-1 overflow-hidden rounded-full bg-white/5" aria-hidden="true">
+            <div
+              className={`h-full rounded-full ${RANK_COLORS[rank]}`}
+              style={{ width: `${(players / maxCount) * 100}%` }}
+            />
+          </div>
+          <span className="w-12 shrink-0 text-right">{percent(rate(players, ratedPlayers))}</span>
+        </div>
+      </td>
+      <td className="px-4 py-3 text-center font-semibold">{percent(rate(before + players, ratedPlayers))}</td>
+      <td className="px-5 py-3 text-center text-white/65">{percent(rate(ratedPlayers - before, ratedPlayers))}</td>
     </>
   );
 }
