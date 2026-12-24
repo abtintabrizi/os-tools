@@ -1,10 +1,15 @@
 import type { MetaRole } from "@os-tools/shared";
 import { createElement } from "react";
 
-import { STRIKER_METADATA } from "../../common/constants/constants";
 import { downloadCanvasPng, loadImage } from "../../common/util/images";
 import { PLAYING_ROLES, type PlayingRole, ROLE_ICONS } from "../constants";
-import { type CustomTierlist, getTierlistEntries, RANKED_TIERS } from "../customTierlist";
+import {
+  type CustomTierlist,
+  getTierlistEntries,
+  RANKED_TIERS,
+  TierlistEntryKind,
+  type TierlistLabels,
+} from "../customTierlist";
 import { Tier } from "../metaTiers";
 
 const WIDTH = 1280;
@@ -35,16 +40,14 @@ function color(variable: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(variable).trim() || "#ffffff";
 }
 
-export async function exportCustomTierlist(board: CustomTierlist, role: MetaRole) {
+export async function exportCustomTierlist(board: CustomTierlist, role: MetaRole, labels: TierlistLabels) {
   const rows = RANKED_TIERS.map((tier) => {
     const entries = getTierlistEntries(board, tier, role);
     const lines = Math.max(1, Math.ceil(entries.length / COLUMNS));
     const height = 2 * PADDING + lines * PORTRAIT_SIZE + (lines - 1) * GAP;
     return { tier, entries, height };
   });
-  const sources = [
-    ...new Set(rows.flatMap((row) => row.entries.map((entry) => STRIKER_METADATA[entry.character].icon))),
-  ];
+  const sources = [...new Set(rows.flatMap((row) => row.entries.map((entry) => entry.icon)))];
   const images = new Map(await Promise.all(sources.map(async (src) => [src, await loadImage(src)] as const)));
   const { renderToStaticMarkup } = await import("react-dom/server");
   const roleIcons = new Map(
@@ -87,33 +90,47 @@ export async function exportCustomTierlist(board: CustomTierlist, role: MetaRole
     context.fillRect(0, y, LABEL_WIDTH, height);
     context.globalAlpha = 1;
     context.fillStyle = tierColor;
-    context.font = "800 42px Syne, sans-serif";
+    const label = labels[tier] ?? tier;
+    context.font = `800 ${label.length > 3 ? 23 : 42}px Syne, sans-serif`;
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.fillText(tier, LABEL_WIDTH / 2, y + height / 2);
+    context.fillText(label, LABEL_WIDTH / 2, y + height / 2, LABEL_WIDTH - 12);
 
     entries.forEach((entry, index) => {
       const x = LABEL_WIDTH + PADDING + (index % COLUMNS) * (PORTRAIT_SIZE + GAP);
       const top = y + PADDING + Math.floor(index / COLUMNS) * (PORTRAIT_SIZE + GAP);
-      const image = images.get(STRIKER_METADATA[entry.character].icon)!;
+      const image = images.get(entry.icon)!;
       const crop = Math.min(image.naturalWidth, image.naturalHeight);
 
       context.save();
       context.beginPath();
       context.roundRect(x, top, PORTRAIT_SIZE, PORTRAIT_SIZE, 8);
       context.clip();
-      context.drawImage(
-        image,
-        (image.naturalWidth - crop) / 2,
-        (image.naturalHeight - crop) / 2,
-        crop,
-        crop,
-        x,
-        top,
-        PORTRAIT_SIZE,
-        PORTRAIT_SIZE,
-      );
+      if (entry.kind === TierlistEntryKind.Striker) {
+        context.drawImage(
+          image,
+          (image.naturalWidth - crop) / 2,
+          (image.naturalHeight - crop) / 2,
+          crop,
+          crop,
+          x,
+          top,
+          PORTRAIT_SIZE,
+          PORTRAIT_SIZE,
+        );
+      } else {
+        context.fillStyle = color("--color-tools-graphite");
+        context.fillRect(x, top, PORTRAIT_SIZE, PORTRAIT_SIZE);
+        const scale = (PORTRAIT_SIZE - 8) / Math.max(image.naturalWidth, image.naturalHeight);
+        const width = image.naturalWidth * scale;
+        const height = image.naturalHeight * scale;
+        context.drawImage(image, x + (PORTRAIT_SIZE - width) / 2, top + (PORTRAIT_SIZE - height) / 2, width, height);
+      }
       context.restore();
+
+      if (entry.kind !== TierlistEntryKind.Striker) {
+        return;
+      }
 
       const badgeSize = 24;
       const badgeX = x + PORTRAIT_SIZE - badgeSize;

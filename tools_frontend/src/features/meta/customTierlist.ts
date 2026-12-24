@@ -1,16 +1,26 @@
-import { type MetaRole, Striker, STRIKER_POOL } from "@os-tools/shared";
+import { Awakening, Gear, type MetaRole, type Striker, STRIKER_POOL } from "@os-tools/shared";
 
-import { PLAYING_ROLES, type PlayingRole } from "./constants";
+import { AWAKENING_ICONS, STRIKER_METADATA } from "../common/constants/constants";
+import { GEAR_ICONS, PLAYING_ROLES, type PlayingRole } from "./constants";
 import { Tier } from "./metaTiers";
 
-export type TierlistEntryId = `${PlayingRole}:${Striker}`;
-export interface TierlistEntry {
-  id: TierlistEntryId;
-  character: Striker;
-  role: PlayingRole;
+export enum TierlistEntryKind {
+  Striker = "striker",
+  Gear = "gear",
+  Awakening = "awakening",
 }
 
+export type TierlistEntryId =
+  `${PlayingRole}:${Striker}` | `${TierlistEntryKind.Gear}:${Gear}` | `${TierlistEntryKind.Awakening}:${Awakening}`;
+
+export type TierlistEntry = { id: TierlistEntryId; icon: string } & (
+  | { kind: TierlistEntryKind.Striker; name: Striker; role: PlayingRole }
+  | { kind: TierlistEntryKind.Gear; name: Gear }
+  | { kind: TierlistEntryKind.Awakening; name: Awakening }
+);
+
 export type CustomTierlist = Record<Tier, TierlistEntryId[]>;
+export type TierlistLabels = Partial<Record<Tier, string>>;
 
 export interface TierlistPlacement {
   tier: Tier;
@@ -19,12 +29,39 @@ export interface TierlistPlacement {
 }
 
 export const CUSTOM_TIERLIST_STORAGE_KEY = "os-tools:custom-tierlist:v1";
-export const TIERLIST_DRAG_TYPE = "application/x-os-tools-tierlist-striker";
+export const TIERLIST_DRAG_TYPE = "application/x-os-tools-tierlist-entry";
+export const MAX_TIER_LABEL_LENGTH = 24;
 export const RANKED_TIERS = Object.values(Tier).filter((tier) => tier !== Tier.Unranked);
 
-const entries: TierlistEntry[] = STRIKER_POOL.flatMap((character) =>
-  PLAYING_ROLES.map((role) => ({ id: `${role}:${character}`, character, role })),
-);
+export const TIERLIST_POOL_LABELS: Record<TierlistEntryKind, string> = {
+  [TierlistEntryKind.Striker]: "Strikers",
+  [TierlistEntryKind.Gear]: "Gear",
+  [TierlistEntryKind.Awakening]: "Awakenings",
+};
+
+const entries: TierlistEntry[] = [
+  ...STRIKER_POOL.flatMap((name) =>
+    PLAYING_ROLES.map((role): TierlistEntry => ({
+      id: `${role}:${name}`,
+      kind: TierlistEntryKind.Striker,
+      name,
+      role,
+      icon: STRIKER_METADATA[name].icon,
+    })),
+  ),
+  ...Object.values(Gear).map((name): TierlistEntry => ({
+    id: `${TierlistEntryKind.Gear}:${name}`,
+    kind: TierlistEntryKind.Gear,
+    name,
+    icon: GEAR_ICONS[name],
+  })),
+  ...Object.values(Awakening).map((name): TierlistEntry => ({
+    id: `${TierlistEntryKind.Awakening}:${name}`,
+    kind: TierlistEntryKind.Awakening,
+    name,
+    icon: AWAKENING_ICONS[name],
+  })),
+];
 const entriesById = new Map<string, TierlistEntry>(entries.map((entry) => [entry.id, entry]));
 
 export function getTierlistEntry(id: string) {
@@ -32,14 +69,30 @@ export function getTierlistEntry(id: string) {
 }
 
 export function matchesTierlistRole(entry: TierlistEntry, role: MetaRole) {
-  return role === "All" || entry.role === role;
+  return entry.kind !== TierlistEntryKind.Striker || role === "All" || entry.role === role;
 }
 
-export function getTierlistEntries(board: CustomTierlist, tier: Tier, role: MetaRole) {
+export function getTierlistEntries(board: CustomTierlist, tier: Tier, role: MetaRole, kind?: TierlistEntryKind) {
   return board[tier].flatMap((id) => {
     const entry = getTierlistEntry(id);
-    return entry && matchesTierlistRole(entry, role) ? [entry] : [];
+    return entry && matchesTierlistRole(entry, role) && (kind === undefined || entry.kind === kind) ? [entry] : [];
   });
+}
+
+export function normalizeTierlistLabels(value: unknown): TierlistLabels {
+  const labels: TierlistLabels = {};
+  if (value && typeof value === "object") {
+    const stored: unknown = Reflect.get(value, "labels");
+    if (stored && typeof stored === "object") {
+      for (const tier of RANKED_TIERS) {
+        const label: unknown = Reflect.get(stored, tier);
+        if (typeof label === "string" && label.trim()) {
+          labels[tier] = label.trim().slice(0, MAX_TIER_LABEL_LENGTH);
+        }
+      }
+    }
+  }
+  return labels;
 }
 
 export function normalizeCustomTierlist(value: unknown): CustomTierlist {

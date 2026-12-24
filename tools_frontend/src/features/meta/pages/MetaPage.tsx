@@ -1,16 +1,24 @@
 import type { MetaRank, MetaRole, MetaWindow } from "@os-tools/shared";
 import { useMemo, useState } from "react";
-import { Link, Outlet } from "react-router-dom";
+import { Link, Outlet, useMatch } from "react-router-dom";
 
 import { MetaFilters } from "../components/MetaFilters";
 import { StrikerDetails } from "../components/StrikerDetails";
-import { CUSTOM_TIERLIST_PATH, LOW_SAMPLE_STRIKER_PICKS, PLAYING_ROLES, WINDOWS } from "../constants";
+import {
+  CUSTOM_TIERLIST_PATH,
+  LOW_SAMPLE_STRIKER_PICKS,
+  META_BASE_PATH,
+  MetaTab,
+  PLAYING_ROLES,
+  WINDOWS,
+} from "../constants";
 import { formatDateRange, normalize, number, rate, strikerName } from "../formatters";
 import { useMetaStats } from "../hooks/useMetaStats";
 import { tierBaseline, tierScore } from "../metaTiers";
 import type { MetaRow, MetaStrikerView, SelectedStriker, SortKey, SortState } from "../types";
 
 export default function MetaPage() {
+  const isTierlist = useMatch(`${META_BASE_PATH}/${MetaTab.Tierlist}`) !== null;
   const [rank, setRank] = useState<MetaRank>("Challenger+");
   const [role, setRole] = useState<MetaRole>("All");
   const [window, setWindow] = useState<MetaWindow>("patch");
@@ -113,13 +121,15 @@ export default function MetaPage() {
           window={window}
           setWindow={setWindow}
         />
-        <Link
-          to={CUSTOM_TIERLIST_PATH}
-          state={{ role }}
-          className="flex min-h-11 items-center justify-center rounded-xl border border-tools-gold/35 bg-tools-gold/10 px-4 text-sm font-bold text-tools-gold transition-colors hover:border-tools-gold/60 hover:bg-tools-gold/15"
-        >
-          Make your own
-        </Link>
+        {isTierlist && (
+          <Link
+            to={CUSTOM_TIERLIST_PATH}
+            state={{ role }}
+            className="flex min-h-11 items-center justify-center rounded-xl border border-tools-gold/35 bg-tools-gold/10 px-4 text-sm font-bold text-tools-gold transition-colors hover:border-tools-gold/60 hover:bg-tools-gold/15"
+          >
+            Make your own
+          </Link>
+        )}
 
         {stats && (
           <div className="rounded-xl border border-white/10 bg-tools-carbon px-4 py-3">

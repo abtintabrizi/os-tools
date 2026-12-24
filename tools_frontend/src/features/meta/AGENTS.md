@@ -15,14 +15,18 @@ database aggregation details live in the [ranked collector guide](../../../../to
 - `metaTiers.ts` defines the tier thresholds and presentation colors. Use the same tier labels
   for both the table and tierlist. Tierlist cards open the same detail dialog as table rows.
 - `pages/CustomTierlistPage.tsx` is a client-only editor at `/meta/tierlist/custom`.
-  `customTierlist.ts` keeps one placement per striker and role. The hook persists the board in
-  local storage; filtering and resetting one role preserves the other role's placements.
-  PNG export renders the visible ranked tiers using the shared portraits and role icons.
+  `customTierlist.ts` keeps one placement per striker and role, plus one per gear and awakening
+  across the complete catalogue. The hook persists the board and editable labels in local storage;
+  role filters preserve other striker placements and items are shared across roles. Reset only
+  affects visible entries. PNG export renders the visible ranked tiers with their custom labels,
+  portraits, item icons, and striker role badges.
 - Players uses a rolling seven-day sample of uniquely identified players in recorded ranked
   matches. The latest recorded LP determines the rank; players without a known rating are
   excluded from the distribution denominator. Percentiles are cumulative shares at or below a
   rank and top percentages are cumulative shares at or above a rank. Pro League is an LP-based
   estimate at 3,000 LP and above since snapshots do not retain the source tier text.
+  Rookie through Challenger expand into Low, Mid and High divisions; their distribution and
+  cumulative percentages use the same rated-player denominator as the parent ranks.
 - Keep database credentials in the backend. The browser and backend cache distribution results
   for five minutes. No extra persisted aggregate table is required. Follow the repository's
   frontend validation steps and verify navigation, shared filters and striker detail dialogs.

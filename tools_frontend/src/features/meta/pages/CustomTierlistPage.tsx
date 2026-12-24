@@ -6,7 +6,13 @@ import { useLocation } from "react-router-dom";
 import { CustomTierlistLane } from "../components/CustomTierlistLane";
 import { RoleSelector } from "../components/RoleSelector";
 import { ROLES } from "../constants";
-import { getTierlistEntries, RANKED_TIERS, type TierlistEntryId, type TierlistPlacement } from "../customTierlist";
+import {
+  getTierlistEntries,
+  RANKED_TIERS,
+  type TierlistEntryId,
+  TierlistEntryKind,
+  type TierlistPlacement,
+} from "../customTierlist";
 import { useCustomTierlist } from "../hooks/useCustomTierlist";
 import { Tier } from "../metaTiers";
 import { exportCustomTierlist } from "../util/exportCustomTierlist";
@@ -14,7 +20,7 @@ import { exportCustomTierlist } from "../util/exportCustomTierlist";
 export default function CustomTierlistPage() {
   const location = useLocation();
   const [role, setRole] = useState<MetaRole>(() => ROLES.find((value) => value === location.state?.role) ?? "All");
-  const { board, saved, move, reset } = useCustomTierlist();
+  const { board, labels, saved, move, reset, rename } = useCustomTierlist();
   const [selected, setSelected] = useState<TierlistEntryId | null>(null);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +40,7 @@ export default function CustomTierlistPage() {
     setExporting(true);
     setError(null);
     try {
-      await exportCustomTierlist(board, role);
+      await exportCustomTierlist(board, role, labels);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Could not export the tierlist.");
     } finally {
@@ -49,7 +55,7 @@ export default function CustomTierlistPage() {
           <div>
             <h2 className="text-2xl font-extrabold">Custom tierlist</h2>
             <p className="mt-1 text-sm text-white/55">
-              Drag strikers into tiers or select a portrait and click a tier.
+              Drag strikers, gear and awakenings into tiers or select an item and click a tier.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -61,7 +67,7 @@ export default function CustomTierlistPage() {
                 setSelected(null);
               }}
               className="flex h-10 items-center gap-2 rounded-lg border border-white/10 px-4 text-sm font-bold transition-colors enabled:hover:bg-white/10 disabled:cursor-default! disabled:opacity-50"
-              title="Reset current role rankings"
+              title="Reset visible rankings"
             >
               <RotateCcw size={16} /> Reset
             </button>
@@ -92,6 +98,8 @@ export default function CustomTierlistPage() {
           <CustomTierlistLane
             key={tier}
             tier={tier}
+            label={labels[tier]}
+            onRename={(label) => rename(tier, label)}
             entries={getTierlistEntries(board, tier, role)}
             selected={selected}
             onSelect={(id) => setSelected((previous) => (previous === id ? null : id))}
@@ -99,15 +107,19 @@ export default function CustomTierlistPage() {
           />
         ))}
       </div>
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-tools-carbon">
-        <CustomTierlistLane
-          tier={Tier.Unranked}
-          entries={getTierlistEntries(board, Tier.Unranked, role)}
-          selected={selected}
-          onSelect={(id) => setSelected((previous) => (previous === id ? null : id))}
-          onMove={place}
-        />
-      </div>
+      <h3 className="text-lg font-bold">Unranked</h3>
+      {Object.values(TierlistEntryKind).map((pool) => (
+        <div key={pool} className="overflow-hidden rounded-xl border border-white/10 bg-tools-carbon">
+          <CustomTierlistLane
+            tier={Tier.Unranked}
+            pool={pool}
+            entries={getTierlistEntries(board, Tier.Unranked, role, pool)}
+            selected={selected}
+            onSelect={(id) => setSelected((previous) => (previous === id ? null : id))}
+            onMove={place}
+          />
+        </div>
+      ))}
     </div>
   );
 }

@@ -16,6 +16,12 @@ export enum PlayerRank {
   ProLeague = "Pro League",
 }
 
+export enum PlayerSubrank {
+  Low = "Low",
+  Mid = "Mid",
+  High = "High",
+}
+
 export enum DraftAction {
   Ban = "ban",
   Pick = "pick",

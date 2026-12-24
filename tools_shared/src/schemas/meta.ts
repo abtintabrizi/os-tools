@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { PlayerRank } from "../constants/game.js";
+import { PlayerRank, PlayerSubrank } from "../constants/game.js";
 import { Striker } from "../constants/strikers.js";
 
 export const metaRoleSchema = z.enum(["All", "Forward", "Goalie"]);
@@ -107,6 +107,12 @@ export const playerDistributionSchema = z.object({
   asOf: z.string(),
   activePlayers: count,
   ratedPlayers: count,
-  ranks: z.array(z.object({ rank: z.enum(PlayerRank), players: count })),
+  ranks: z.array(
+    z.object({
+      rank: z.enum(PlayerRank),
+      players: count,
+      subranks: z.array(z.object({ subrank: z.enum(PlayerSubrank), players: count })).optional(),
+    }),
+  ),
 });
 export type PlayerDistribution = z.infer<typeof playerDistributionSchema>;

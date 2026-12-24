@@ -1,25 +1,31 @@
+import { Pencil } from "lucide-react";
 import { type DragEvent, useState } from "react";
 
 import {
   getTierlistEntry,
+  MAX_TIER_LABEL_LENGTH,
   TIERLIST_DRAG_TYPE,
+  TIERLIST_POOL_LABELS,
   type TierlistEntry,
   type TierlistEntryId,
+  TierlistEntryKind,
   type TierlistPlacement,
 } from "../customTierlist";
 import { Tier, TIER_STYLES } from "../metaTiers";
 import { RoleIcon } from "./MetaBadges";
-import { StrikerPortrait } from "./StrikerPortrait";
 
 interface CustomTierlistLaneProps {
   tier: Tier;
+  label?: string;
+  pool?: TierlistEntryKind;
+  onRename?: (label: string) => void;
   entries: TierlistEntry[];
   selected: TierlistEntryId | null;
   onSelect: (id: TierlistEntryId) => void;
   onMove: (id: TierlistEntryId, placement: TierlistPlacement) => void;
 }
 
-function setTileDragPreview(event: DragEvent<HTMLButtonElement>) {
+function setTileDragPreview(event: DragEvent<HTMLButtonElement>, entry: TierlistEntry) {
   const tile = event.currentTarget;
   const portrait = tile.querySelector("img");
   if (!portrait?.complete || !portrait.naturalWidth) {
@@ -39,28 +45,36 @@ function setTileDragPreview(event: DragEvent<HTMLButtonElement>) {
   context.beginPath();
   context.roundRect(0, 0, size, size, 8);
   context.clip();
-  context.drawImage(
-    portrait,
-    (portrait.naturalWidth - crop) / 2,
-    (portrait.naturalHeight - crop) / 2,
-    crop,
-    crop,
-    0,
-    0,
-    size,
-    size,
-  );
-
-  const badgeSize = 20;
-  const badgePosition = size - badgeSize - 2;
   const styles = getComputedStyle(tile);
-  context.fillStyle = styles.getPropertyValue("--color-tools-void").trim();
-  context.beginPath();
-  context.roundRect(badgePosition, badgePosition, badgeSize, badgeSize, 4);
-  context.fill();
+  if (entry.kind === TierlistEntryKind.Striker) {
+    context.drawImage(
+      portrait,
+      (portrait.naturalWidth - crop) / 2,
+      (portrait.naturalHeight - crop) / 2,
+      crop,
+      crop,
+      0,
+      0,
+      size,
+      size,
+    );
+  } else {
+    context.fillStyle = styles.getPropertyValue("--color-tools-graphite").trim();
+    context.fillRect(0, 0, size, size);
+    const scale = (size - 8) / Math.max(portrait.naturalWidth, portrait.naturalHeight);
+    const width = portrait.naturalWidth * scale;
+    const height = portrait.naturalHeight * scale;
+    context.drawImage(portrait, (size - width) / 2, (size - height) / 2, width, height);
+  }
 
   const icon = tile.querySelector("svg");
   if (icon) {
+    const badgeSize = 20;
+    const badgePosition = size - badgeSize - 2;
+    context.fillStyle = styles.getPropertyValue("--color-tools-void").trim();
+    context.beginPath();
+    context.roundRect(badgePosition, badgePosition, badgeSize, badgeSize, 4);
+    context.fill();
     context.save();
     context.translate(badgePosition + 3, badgePosition + 3);
     context.scale(14 / 24, 14 / 24);
@@ -81,12 +95,25 @@ function setTileDragPreview(event: DragEvent<HTMLButtonElement>) {
   window.setTimeout(() => canvas.remove(), 100);
 }
 
-export function CustomTierlistLane({ tier, entries, selected, onSelect, onMove }: CustomTierlistLaneProps) {
+export function CustomTierlistLane({
+  tier,
+  label: customLabel,
+  pool,
+  onRename,
+  entries,
+  selected,
+  onSelect,
+  onMove,
+}: CustomTierlistLaneProps) {
   const [target, setTarget] = useState<TierlistPlacement | null>(null);
-  const label = tier === Tier.Unranked ? "Unranked" : tier;
+  const label = pool ? TIERLIST_POOL_LABELS[pool] : (customLabel ?? tier);
+  const canPlaceSelected = selected !== null && (!pool || getTierlistEntry(selected)?.kind === pool);
 
   function allowDrop(event: DragEvent, placement: TierlistPlacement) {
-    if (!event.dataTransfer.types.includes(TIERLIST_DRAG_TYPE)) {
+    if (
+      !event.dataTransfer.types.includes(TIERLIST_DRAG_TYPE) ||
+      (pool && !event.dataTransfer.types.includes(`${TIERLIST_DRAG_TYPE}-${pool}`))
+    ) {
       return;
     }
     event.preventDefault();
@@ -99,7 +126,7 @@ export function CustomTierlistLane({ tier, entries, selected, onSelect, onMove }
 
   function drop(event: DragEvent, placement: TierlistPlacement) {
     const entry = getTierlistEntry(event.dataTransfer.getData(TIERLIST_DRAG_TYPE));
-    if (!entry) {
+    if (!entry || (pool && entry.kind !== pool)) {
       return;
     }
     event.preventDefault();
@@ -124,23 +151,21 @@ export function CustomTierlistLane({ tier, entries, selected, onSelect, onMove }
         }
       }}
     >
-      <button
-        type="button"
-        disabled={!selected}
-        onClick={() => {
+      <TierlistLaneLabel
+        tier={tier}
+        label={label}
+        canPlace={canPlaceSelected}
+        onPlace={() => {
           if (selected) {
             onMove(selected, { tier });
           }
         }}
-        aria-label={`Move selected striker to ${label}`}
-        className={`grid w-20 shrink-0 place-items-center border-r border-white/10 font-extrabold sm:w-28 ${tier === Tier.Unranked ? "text-xs sm:text-sm" : "text-2xl sm:text-3xl"} ${TIER_STYLES[tier]} enabled:hover:brightness-150 disabled:cursor-default! disabled:opacity-100!`}
-      >
-        {label}
-      </button>
+        onRename={onRename}
+      />
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 p-3">
         {entries.length === 0 && (
           <span className="text-sm text-white/30">
-            {tier === Tier.Unranked ? "All strikers ranked" : "Drop strikers here"}
+            {tier === Tier.Unranked ? "All items ranked" : "Drop items here"}
           </span>
         )}
         {entries.map((entry, index) => (
@@ -149,13 +174,14 @@ export function CustomTierlistLane({ tier, entries, selected, onSelect, onMove }
             type="button"
             draggable
             aria-pressed={selected === entry.id}
-            aria-label={`${entry.character} ${entry.role}`}
-            title={`${entry.character} · ${entry.role}`}
+            aria-label={entry.kind === TierlistEntryKind.Striker ? `${entry.name} ${entry.role}` : entry.name}
+            title={entry.kind === TierlistEntryKind.Striker ? `${entry.name} · ${entry.role}` : entry.name}
             onClick={() => onSelect(entry.id)}
             onDragStart={(event) => {
               event.dataTransfer.setData(TIERLIST_DRAG_TYPE, entry.id);
+              event.dataTransfer.setData(`${TIERLIST_DRAG_TYPE}-${entry.kind}`, entry.id);
               event.dataTransfer.effectAllowed = "move";
-              setTileDragPreview(event);
+              setTileDragPreview(event, entry);
             }}
             onDragEnd={() => setTarget(null)}
             onDragOver={(event) => allowDrop(event, position(event, entry.id))}
@@ -173,10 +199,17 @@ export function CustomTierlistLane({ tier, entries, selected, onSelect, onMove }
             }}
             className={`relative aspect-square w-16 shrink-0 cursor-grab rounded-lg border transition-colors active:cursor-grabbing sm:w-18 ${selected === entry.id ? "border-tools-gold ring-2 ring-tools-gold" : "border-white/15 hover:border-white/50"}`}
           >
-            <StrikerPortrait character={entry.character} className="size-full pointer-events-none" />
-            <span className="pointer-events-none absolute right-0.5 bottom-0.5 grid size-5 place-items-center rounded bg-tools-void/90">
-              <RoleIcon role={entry.role} size={14} />
-            </span>
+            <img
+              src={entry.icon}
+              alt=""
+              draggable={false}
+              className={`pointer-events-none size-full rounded-md bg-tools-graphite ${entry.kind === TierlistEntryKind.Striker ? "object-cover" : "object-contain p-1"}`}
+            />
+            {entry.kind === TierlistEntryKind.Striker && (
+              <span className="pointer-events-none absolute right-0.5 bottom-0.5 grid size-5 place-items-center rounded bg-tools-void/90">
+                <RoleIcon role={entry.role} size={14} />
+              </span>
+            )}
             {target?.anchor === entry.id && (
               <span
                 className={`pointer-events-none absolute inset-y-0 w-0.5 rounded bg-tools-gold ${target.after ? "-right-1.5" : "-left-1.5"}`}
@@ -185,6 +218,76 @@ export function CustomTierlistLane({ tier, entries, selected, onSelect, onMove }
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+function TierlistLaneLabel({
+  tier,
+  label,
+  canPlace,
+  onPlace,
+  onRename,
+}: {
+  tier: Tier;
+  label: string;
+  canPlace: boolean;
+  onPlace: () => void;
+  onRename?: (label: string) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  function commit() {
+    if (draft !== null) {
+      onRename?.(draft);
+      setDraft(null);
+    }
+  }
+
+  return (
+    <div
+      className={`relative flex w-24 shrink-0 items-center justify-center border-r border-white/10 sm:w-32 ${TIER_STYLES[tier]}`}
+    >
+      {draft === null ? (
+        <button
+          type="button"
+          disabled={!canPlace}
+          onClick={onPlace}
+          aria-label={`Move selected item to ${label}`}
+          className={`size-full break-words px-2 font-extrabold enabled:hover:brightness-150 disabled:cursor-default! disabled:opacity-100! ${label.length > 3 ? "text-xs sm:text-sm" : "text-2xl sm:text-3xl"}`}
+        >
+          {label}
+        </button>
+      ) : (
+        <input
+          autoFocus
+          value={draft}
+          maxLength={MAX_TIER_LABEL_LENGTH}
+          aria-label={`Tier ${tier} name`}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              commit();
+            }
+            if (event.key === "Escape") {
+              setDraft(null);
+            }
+          }}
+          className="mx-2 w-full min-w-0 rounded border border-white/20 bg-tools-void px-1 py-2 text-center text-sm font-bold text-white outline-none focus:border-tools-gold"
+        />
+      )}
+      {onRename && draft === null && (
+        <button
+          type="button"
+          onClick={() => setDraft(label)}
+          aria-label={`Rename tier ${tier}`}
+          title="Rename tier"
+          className="absolute top-1.5 right-1.5 rounded p-1 text-white/40 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          <Pencil size={13} />
+        </button>
+      )}
     </div>
   );
 }
