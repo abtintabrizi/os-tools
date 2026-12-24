@@ -24,7 +24,7 @@ export default function MetaTierlistPage() {
       aria-busy={view.loading}
       className="min-w-0 overflow-hidden rounded-xl border border-white/10 bg-tools-carbon"
     >
-      <StrikerViewHeader title="Striker tierlist" view={view} help={<StrikerTierHelp />}>
+      <StrikerViewHeader title="Striker Tier List" view={view} help={<StrikerTierHelp />}>
         <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-white/10 bg-tools-graphite px-3 py-2 text-xs font-semibold">
           <input
             type="checkbox"
@@ -93,7 +93,7 @@ function TierlistStriker({ row, detailed, onSelect }: { row: MetaRow; detailed: 
           <>
             <span className="max-w-full truncate text-xs font-bold">{strikerName(row.character)}</span>
             <span className="text-xs font-bold tabular-nums" style={{ color: winColor(row.winRate) }}>
-              {percent(row.winRate)}
+              {percent(row.winRate)} WR
             </span>
             <span className="text-[10px] text-white/50 tabular-nums">{number(row.picks)} picks</span>
           </>
@@ -103,7 +103,7 @@ function TierlistStriker({ row, detailed, onSelect }: { row: MetaRow; detailed: 
         <div
           className={`absolute grid size-5 place-items-center rounded border border-tools-gold/35 bg-tools-void ${detailed ? "right-1 top-1" : "left-0.5 top-0.5"}`}
         >
-          <LowSampleWarning count={row.picks} threshold={LOW_SAMPLE_STRIKER_PICKS} size={12} />
+          <LowSampleWarning threshold={LOW_SAMPLE_STRIKER_PICKS} size={12} />
         </div>
       )}
     </div>

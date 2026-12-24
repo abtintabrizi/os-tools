@@ -1,12 +1,19 @@
 import { TriangleAlert } from "lucide-react";
 
-import { number } from "../formatters";
 import { MetaTooltip } from "./MetaTooltip";
 
-export function LowSampleWarning({ count, threshold, size = 14 }: { count: number; threshold: number; size?: number }) {
+export function LowSampleWarning({
+  threshold,
+  size = 14,
+  unit = "picks",
+}: {
+  threshold: number;
+  size?: number;
+  unit?: "games" | "picks";
+}) {
   return (
-    <MetaTooltip accent label="Low sample size" icon={<TriangleAlert size={size} aria-hidden="true" />}>
-      {number(count)} picks, fewer than {threshold}. Results may be unreliable.
+    <MetaTooltip accent label="Small Sample Size" icon={<TriangleAlert size={size} aria-hidden="true" />}>
+      Based on fewer than {threshold} {unit}.
     </MetaTooltip>
   );
 }

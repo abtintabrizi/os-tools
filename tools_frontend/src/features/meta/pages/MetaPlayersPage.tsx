@@ -30,14 +30,14 @@ export default function MetaPlayersPage() {
         <div>
           <h2 className="flex items-center gap-2 text-xl font-bold">
             <Users size={21} className="text-tools-gold" />
-            Rank distribution
+            Rank Distribution
           </h2>
           <p className="mt-1 text-sm text-white/55">Players seen in ranked matches in the last 7 days</p>
         </div>
         {data && (
           <div className="text-right">
             <p className="text-2xl font-bold tabular-nums">
-              {number(data.ratedPlayers)} <span className="text-sm text-white/55">rated players</span>
+              {number(data.ratedPlayers)} <span className="text-sm text-white/55">Rated Players</span>
             </p>
             <p className="text-xs text-white/50">{formatDateRange(data.asOf, data.asOf)}</p>
           </div>

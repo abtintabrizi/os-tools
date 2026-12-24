@@ -14,6 +14,7 @@ import {
 } from "../constants";
 import { formatDateRange, normalize, number, rate, strikerName } from "../formatters";
 import { useMetaStats } from "../hooks/useMetaStats";
+import { radarRanges, rolePerformance } from "../metaPerformance";
 import { tierBaseline, tierScore } from "../metaTiers";
 import type { MetaRow, MetaStrikerView, SelectedStriker, SortKey, SortState } from "../types";
 
@@ -57,7 +58,15 @@ export default function MetaPage() {
         banRate: rate(row.bans, entry.stats.matches),
       }));
       const baseline = tierBaseline(samples);
-      return samples.map((sample) => ({ ...sample, baseline, tier: tierScore(sample, baseline, "striker") }));
+      const performanceBaseline = rolePerformance(samples);
+      const ranges = radarRanges(samples);
+      return samples.map((sample) => ({
+        ...sample,
+        baseline,
+        performanceBaseline,
+        radarRanges: ranges,
+        tier: tierScore(sample, baseline, "striker"),
+      }));
     });
   }, [dataset, rank, role, window]);
 
@@ -134,7 +143,7 @@ export default function MetaPage() {
         {stats && (
           <div className="rounded-xl border border-white/10 bg-tools-carbon px-4 py-3">
             <p className="text-xl font-bold tabular-nums">
-              {number(stats.matches)} <span className="text-sm text-white/55">matches</span>
+              {number(stats.matches)} <span className="text-sm text-white/55">Matches</span>
             </p>
             {stats.startDay && stats.endDay && (
               <p className="mt-1 text-xs text-white/50">{formatDateRange(stats.startDay, stats.endDay)}</p>

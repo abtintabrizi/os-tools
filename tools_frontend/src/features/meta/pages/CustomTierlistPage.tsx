@@ -164,7 +164,7 @@ export default function CustomTierlistPage() {
       <section className="rounded-xl border border-white/10 bg-tools-carbon p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-2xl font-extrabold">Custom tierlist</h2>
+            <h2 className="text-2xl font-extrabold">Custom Tier List</h2>
             <p className="mt-1 text-sm text-white/55">
               Drag strikers, gear and awakenings into tiers or click an item to move it.
             </p>

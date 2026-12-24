@@ -6,6 +6,7 @@ import type { MetaRow, SelectedStriker } from "../types";
 import { ItemTable } from "./ItemTable";
 import { MetaHistoryChart, MetaRadar } from "./MetaCharts";
 import { StrikerDialog } from "./StrikerDialog";
+import { StrikerMatchups } from "./StrikerMatchups";
 
 export function StrikerDetails({
   selected,
@@ -37,8 +38,17 @@ export function StrikerDetails({
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {selectedRow && (
           <div className="min-w-0 space-y-4">
-            <MetaRadar values={selectedRow} baseline={selectedRow.baseline} />
             <MetaHistoryChart loading={!items && !itemsError} history={history} />
+            <MetaRadar row={selectedRow} />
+            {items && (
+              <StrikerMatchups
+                rank={rank}
+                period={period}
+                character={selected.character}
+                role={itemRole}
+                matchups={items.matchups ?? []}
+              />
+            )}
           </div>
         )}
         <div className="min-w-0 space-y-5">

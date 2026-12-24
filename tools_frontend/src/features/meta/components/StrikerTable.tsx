@@ -13,9 +13,9 @@ import { StrikerViewHeader } from "./StrikerViewHeader";
 const COLUMNS: { key: SortKey; label: string }[] = [
   { key: "character", label: "Striker" },
   { key: "tier", label: "Tier" },
-  { key: "winRate", label: "Win rate" },
-  { key: "pickRate", label: "Pick rate" },
-  { key: "banRate", label: "Ban rate" },
+  { key: "winRate", label: "Win Rate" },
+  { key: "pickRate", label: "Pick Rate" },
+  { key: "banRate", label: "Ban Rate" },
   { key: "presence", label: "Presence" },
   { key: "picks", label: "Picks" },
 ];
@@ -24,7 +24,7 @@ export function StrikerTable(view: MetaStrikerView) {
   const { sorted, selectedRow, sort, toggleSort, openStriker, loading } = view;
   return (
     <section aria-busy={loading} className="min-w-0 rounded-xl border border-white/10 bg-tools-carbon overflow-hidden">
-      <StrikerViewHeader title="Striker statistics" view={view} />
+      <StrikerViewHeader title="Striker Statistics" view={view} />
       {sorted.length === 0 ? (
         <p className="p-10 text-center text-white/60">No matches for this selection.</p>
       ) : (
@@ -90,7 +90,7 @@ export function StrikerTable(view: MetaStrikerView) {
                     <span className="relative inline-flex items-center">
                       {row.picks < LOW_SAMPLE_STRIKER_PICKS && (
                         <span className="absolute right-full top-1/2 mr-1.5 flex -translate-y-1/2 items-center">
-                          <LowSampleWarning count={row.picks} threshold={LOW_SAMPLE_STRIKER_PICKS} />
+                          <LowSampleWarning threshold={LOW_SAMPLE_STRIKER_PICKS} />
                         </span>
                       )}
                       {number(row.picks)}
