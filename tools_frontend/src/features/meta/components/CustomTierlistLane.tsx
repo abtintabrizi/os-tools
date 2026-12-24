@@ -167,9 +167,9 @@ export function CustomTierlistLane({
         }}
         onRename={onRename}
       />
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 p-3">
+      <div className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] content-center gap-2 p-3 sm:grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))]">
         {entries.length === 0 && (
-          <span className="text-sm text-white/30">
+          <span className="col-span-full text-sm text-white/30">
             {tier === Tier.Unranked ? "All items ranked" : "Drop items here"}
           </span>
         )}
@@ -205,7 +205,7 @@ export function CustomTierlistLane({
                 onMove(entry.id, { tier, anchor: neighbor.id, after });
               }
             }}
-            className={`relative aspect-square w-16 shrink-0 cursor-grab rounded-lg border transition-colors active:cursor-grabbing sm:w-18 ${selected === entry.id ? "border-tools-gold ring-2 ring-tools-gold" : "border-white/15 hover:border-white/50"}`}
+            className={`relative aspect-square w-full min-w-0 cursor-grab rounded-lg border transition-colors active:cursor-grabbing ${selected === entry.id ? "border-tools-gold ring-2 ring-tools-gold" : "border-white/15 hover:border-white/50"}`}
           >
             <img
               src={entry.icon}
