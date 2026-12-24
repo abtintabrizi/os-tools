@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router-dom";
 
-import { META_BASE_PATH, MetaTab } from "../../features/meta/constants";
+import { CUSTOM_TIERLIST_ROUTE, META_BASE_PATH, MetaTab } from "../../features/meta/constants";
+import CustomTierlistPage from "../../features/meta/pages/CustomTierlistPage";
 import MetaLayout from "../../features/meta/pages/MetaLayout";
 import MetaPage from "../../features/meta/pages/MetaPage";
 import MetaPlayersPage from "../../features/meta/pages/MetaPlayersPage";
@@ -19,5 +20,6 @@ export const metaRoute: RouteObject = {
       ],
     },
     { path: MetaTab.Players, element: <MetaPlayersPage /> },
+    { path: CUSTOM_TIERLIST_ROUTE, element: <CustomTierlistPage /> },
   ],
 };

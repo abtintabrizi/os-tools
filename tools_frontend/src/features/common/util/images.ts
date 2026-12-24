@@ -28,3 +28,16 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
 
   return loading;
 }
+
+export async function downloadCanvasPng(canvas: HTMLCanvasElement, filename: string) {
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((result) => (result ? resolve(result) : reject(new Error("Could not create PNG."))), "image/png"),
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

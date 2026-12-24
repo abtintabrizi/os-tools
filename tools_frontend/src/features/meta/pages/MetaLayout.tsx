@@ -1,10 +1,12 @@
 import { ChartNoAxesCombined } from "lucide-react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useMatch } from "react-router-dom";
 
 import { HomeButton } from "../../common/components/NavButtons";
-import { META_BASE_PATH, META_TABS, MetaTab } from "../constants";
+import { CUSTOM_TIERLIST_PATH, META_BASE_PATH, META_TABS, MetaTab } from "../constants";
 
 export default function MetaLayout() {
+  const isCustomTierlist = useMatch(CUSTOM_TIERLIST_PATH) !== null;
+
   return (
     <main className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-tools-carbon">
@@ -25,9 +27,9 @@ export default function MetaLayout() {
               <NavLink
                 key={tab}
                 to={tab === MetaTab.Stats ? META_BASE_PATH : `${META_BASE_PATH}/${tab}`}
-                end
+                end={tab !== MetaTab.Tierlist}
                 className={({ isActive }) =>
-                  `flex-1 rounded-lg px-4 py-2.5 text-center text-sm font-bold transition-colors sm:flex-none ${isActive ? "cursor-default bg-tools-gold/15 text-tools-gold" : "text-white/60 hover:bg-white/5 hover:text-white"}`
+                  `flex-1 rounded-lg px-4 py-2.5 text-center text-sm font-bold transition-colors sm:flex-none ${isActive ? `bg-tools-gold/15 text-tools-gold ${isCustomTierlist && tab === MetaTab.Tierlist ? "cursor-pointer hover:bg-tools-gold/25" : "cursor-default"}` : "text-white/60 hover:bg-white/5 hover:text-white"}`
                 }
               >
                 {label}

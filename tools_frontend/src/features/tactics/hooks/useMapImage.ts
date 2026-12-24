@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { loadImage } from "../../common/util/images";
 import { TACTICS_MAPS } from "../constants";
-import { loadImage } from "../util/images";
 
 export function useMapImage(src: string, onError: () => void) {
   const [displayedMap, setDisplayedMap] = useState("");

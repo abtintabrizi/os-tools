@@ -13,7 +13,7 @@ Read the [repository guidance](../../../../AGENTS.md) before editing this featur
 - `components/TacticsToolbar.tsx` contains drawing controls and history/reset/export actions.
 - `components/StrikerPalette.tsx` reuses `STRIKER_METADATA` and the shared blue/red team values.
 - `util/geometry.ts` supplies shared geometry; `util/exportImage.ts` renders PNGs using an offscreen canvas.
-- `util/images.ts` caches decoded images for map rendering and export. `hooks/useMapImage.ts` keeps the previous map
+- `../common/util/images.ts` caches decoded images for map rendering and export and downloads canvas PNGs. `hooks/useMapImage.ts` keeps the previous map
   visible until the selected image is decoded and preloads other maps sequentially in the background.
 
 ## Maps and assets
