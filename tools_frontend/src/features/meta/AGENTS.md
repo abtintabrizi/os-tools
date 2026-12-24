@@ -19,8 +19,8 @@ database aggregation details live in the [ranked collector guide](../../../../to
   across the complete catalogue. The hook persists the board and ordered editable tiers in local
   storage, including custom names and colors. Legacy saved boards retain their placements and labels;
   removing a tier returns all its entries to their corresponding unranked pools.
-  Role filters preserve other striker placements and items are shared across roles. Reset only
-  affects visible entries. PNG export renders the visible ranked tiers with their custom labels,
+  Role filters preserve other striker placements and items are shared across roles. Reset restores
+  the default tiers and clears placements across all roles. PNG export renders the visible ranked tiers with their custom labels,
   colors, portraits, item icons, and striker role badges.
 - Players uses a rolling seven-day sample of uniquely identified players in recorded ranked
   matches. The latest recorded LP determines the rank; players without a known rating are
@@ -29,6 +29,7 @@ database aggregation details live in the [ranked collector guide](../../../../to
   estimate at 3,000 LP and above since snapshots do not retain the source tier text.
   Rookie through Challenger expand into Low, Mid and High divisions; their distribution and
   cumulative percentages use the same rated-player denominator as the parent ranks.
-- Keep database credentials in the backend. The browser and backend cache distribution results
-  for five minutes. No extra persisted aggregate table is required. Follow the repository's
+- Keep database credentials in the backend. The browser caches distribution results for five
+  minutes. The backend refreshes player distribution and striker statistics on the same aggregate
+  revision. No extra persisted aggregate table is required. Follow the repository's
   frontend validation steps and verify navigation, shared filters and striker detail dialogs.

@@ -232,4 +232,5 @@ distribution excludes null ratings and returns both the rated and identified pla
 Player ranks are individual brackets; do not group Challenger, Omega and Pro League here.
 The source LP progression places Bronze at 1,100, Silver at 1,400, Gold at 1,700, Platinum at
 2,000, Diamond at 2,300, Challenger at 2,600, Omega at 2,900, and estimates Pro League at 3,000.
-The backend caches this read for five minutes independently of the daily aggregation revision.
+The backend caches this read in memory and invalidates it with the overview and character datasets
+when the existing `ranked_meta_revision` changes after aggregation or a patch-calendar update.

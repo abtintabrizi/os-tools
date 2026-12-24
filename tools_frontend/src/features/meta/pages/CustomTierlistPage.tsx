@@ -8,6 +8,7 @@ import { RoleSelector } from "../components/RoleSelector";
 import { TierlistQuickPlacement, TierlistTierEditor } from "../components/TierlistPopover";
 import { ROLES } from "../constants";
 import {
+  DEFAULT_CUSTOM_TIERS,
   getTierlistEntries,
   getTierlistEntry,
   type RankedTierId,
@@ -40,6 +41,18 @@ export default function CustomTierlistPage() {
   const [menu, setMenu] = useState<ActiveMenu | null>(null);
   const dragging = useRef<{ id: TierlistEntryId; tier: TierlistTierId } | null>(null);
   const hasRanked = tiers.some((tier) => getTierlistEntries(board, tier.id, role).length > 0);
+  const canReset =
+    tiers.some((tier) => (board[tier.id]?.length ?? 0) > 0) ||
+    tiers.length !== DEFAULT_CUSTOM_TIERS.length ||
+    tiers.some((tier, index) => {
+      const defaultTier = DEFAULT_CUSTOM_TIERS[index];
+      return (
+        tier.id !== defaultTier.id ||
+        tier.label !== defaultTier.label ||
+        tier.backgroundColor !== defaultTier.backgroundColor ||
+        tier.textColor !== defaultTier.textColor
+      );
+    });
   const menuEntry = menu?.kind === "place" ? getTierlistEntry(menu.id) : undefined;
   const editedTier = menu?.kind === "edit" ? tiers.find((tier) => tier.id === menu.tier) : undefined;
   const openEntry = menu?.kind === "place" ? menu.id : null;
@@ -165,14 +178,14 @@ export default function CustomTierlistPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={!hasRanked}
+              disabled={!canReset}
               onClick={() => {
-                reset(role);
+                reset();
                 setSelected(null);
                 setMenu(null);
               }}
               className="flex h-[46px] items-center gap-2 rounded-lg border border-white/10 px-4 text-sm font-bold transition-colors enabled:hover:bg-white/10 disabled:cursor-default! disabled:opacity-50"
-              title="Reset visible rankings"
+              title="Restore default tiers and clear all rankings"
             >
               <RotateCcw size={16} /> Reset
             </button>

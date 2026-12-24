@@ -212,16 +212,6 @@ export function moveTierlistEntry(
   return { ...board, [sourceTier]: sourceEntries, [target.tier]: targetEntries };
 }
 
-export function resetTierlistRole(board: CustomTierlist, role: MetaRole): CustomTierlist {
-  const resetIds = new Set(entries.filter((entry) => matchesTierlistRole(entry, role)).map((entry) => entry.id));
-  const result = Object.fromEntries(
-    Object.entries(board).map(([tier, ids]) => [tier, (ids ?? []).filter((id) => !resetIds.has(id))]),
-  ) as CustomTierlist;
-  result[Tier.Unranked].push(...resetIds);
-
-  return result;
-}
-
 export function removeCustomTier(state: CustomTierlistState, id: RankedTierId): CustomTierlistState {
   const board: CustomTierlist = {
     ...state.board,

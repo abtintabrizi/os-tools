@@ -7,6 +7,7 @@ import { LowSampleWarning } from "./LowSampleWarning";
 import { RoleIcon, TierBadge } from "./MetaBadges";
 import { SortableHeader } from "./SortableHeader";
 import { StrikerPortrait } from "./StrikerPortrait";
+import { StrikerTierHelp } from "./StrikerTierHelp";
 import { StrikerViewHeader } from "./StrikerViewHeader";
 
 const COLUMNS: { key: SortKey; label: string }[] = [
@@ -45,6 +46,7 @@ export function StrikerTable(view: MetaStrikerView) {
                     sort={sort}
                     onSort={toggleSort}
                     alignLeft={key === "character"}
+                    help={key === "tier" ? <StrikerTierHelp /> : undefined}
                   />
                 ))}
                 <th scope="col">

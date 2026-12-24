@@ -10,15 +10,13 @@ import {
 } from "@os-tools/shared";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const PLAYER_DISTRIBUTION_CACHE_MS = 5 * 60 * 1000;
-
 export class MetaManager {
   private readonly client: SupabaseClient;
   private readonly cache = new Map<string, Promise<MetaDataset>>();
   private revision: number | null = null;
   private revisionCheckedAt = 0;
   private checkingRevision: Promise<void> | null = null;
-  private playerDistribution: { request: Promise<PlayerDistribution>; expiresAt: number } | null = null;
+  private playerDistribution: Promise<PlayerDistribution> | null = null;
 
   public constructor(client?: SupabaseClient) {
     if (client) {
@@ -68,6 +66,7 @@ export class MetaManager {
 
     if (data.revision !== this.revision) {
       this.cache.clear();
+      this.playerDistribution = null;
       this.revision = data.revision;
     }
     this.revisionCheckedAt = Date.now();
@@ -145,17 +144,19 @@ export class MetaManager {
   }
 
   public async getPlayerDistribution(): Promise<PlayerDistribution> {
-    if (this.playerDistribution && Date.now() < this.playerDistribution.expiresAt) {
-      return this.playerDistribution.request;
+    await this.checkRevision();
+
+    if (this.playerDistribution) {
+      return this.playerDistribution;
     }
 
     const request = this.loadPlayerDistribution();
-    this.playerDistribution = { request, expiresAt: Date.now() + PLAYER_DISTRIBUTION_CACHE_MS };
+    this.playerDistribution = request;
 
     try {
       return await request;
     } catch (error) {
-      if (this.playerDistribution?.request === request) {
+      if (this.playerDistribution === request) {
         this.playerDistribution = null;
       }
       throw error;
