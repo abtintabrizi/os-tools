@@ -2,8 +2,10 @@ import type { MetaHistoryPoint, MetaRank, MetaStats } from "@os-tools/shared";
 import { motion, useReducedMotion } from "motion/react";
 
 import type { PlayingRole } from "../constants";
+import { number, percent, winColor } from "../formatters";
 import type { MetaRow, SelectedStriker } from "../types";
 import { ItemTable } from "./ItemTable";
+import { TierBadge } from "./MetaBadges";
 import { MetaHistoryChart, MetaRadar } from "./MetaCharts";
 import { StrikerDialog } from "./StrikerDialog";
 import { StrikerMatchups } from "./StrikerMatchups";
@@ -11,6 +13,7 @@ import { StrikerMatchups } from "./StrikerMatchups";
 export function StrikerDetails({
   selected,
   selectedRow,
+  roleRows,
   itemRole,
   rank,
   period,
@@ -22,6 +25,7 @@ export function StrikerDetails({
 }: {
   selected: SelectedStriker;
   selectedRow?: MetaRow;
+  roleRows: MetaRow[];
   itemRole: PlayingRole;
   rank: MetaRank;
   period: string;
@@ -35,6 +39,7 @@ export function StrikerDetails({
 
   return (
     <StrikerDialog character={selected.character} role={itemRole} rank={rank} period={period} onClose={onClose}>
+      {selectedRow && <StrikerOverview row={selectedRow} roleRows={roleRows} />}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {selectedRow && (
           <div className="min-w-0 space-y-4">
@@ -93,5 +98,33 @@ export function StrikerDetails({
         </div>
       </div>
     </StrikerDialog>
+  );
+}
+
+function StrikerOverview({ row, roleRows }: { row: MetaRow; roleRows: MetaRow[] }) {
+  const winRate = row.winRate;
+  const position = winRate === null ? null : 1 + roleRows.filter((peer) => (peer.winRate ?? 0) > winRate).length;
+  const metrics = [
+    { label: "Tier", value: <TierBadge score={row.tier} /> },
+    { label: "Win Rate", value: <span style={{ color: winColor(winRate) }}>{percent(winRate)}</span> },
+    { label: "Rank", value: position === null ? "—" : `${position} / ${roleRows.length}` },
+    { label: "Pick Rate", value: percent(row.pickRate) },
+    { label: "Ban Rate", value: percent(row.banRate) },
+    { label: "Presence", value: percent(row.presence) },
+    { label: "Picks", value: number(row.picks) },
+  ];
+
+  return (
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 text-center tabular-nums sm:grid-cols-4 lg:grid-cols-7">
+      {metrics.map(({ label, value }) => (
+        <div
+          key={label}
+          className="flex flex-col items-center justify-center gap-1 bg-tools-carbon px-2 py-3 last:col-span-2 lg:last:col-span-1"
+        >
+          <dt className="text-xs font-semibold text-white/60">{label}</dt>
+          <dd className="flex min-h-7 items-center text-base font-bold">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

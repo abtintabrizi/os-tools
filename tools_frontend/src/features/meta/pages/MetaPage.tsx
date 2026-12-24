@@ -173,6 +173,12 @@ export default function MetaPage() {
               <StrikerDetails
                 selected={selected}
                 selectedRow={selectedRow}
+                roleRows={rows.filter(
+                  (row) =>
+                    row.role === itemRole &&
+                    row.winRate !== null &&
+                    (!hideLowSamples || row.picks >= LOW_SAMPLE_STRIKER_PICKS),
+                )}
                 itemRole={itemRole}
                 rank={rank}
                 period={WINDOWS.find((option) => option.value === window)?.label ?? window}
