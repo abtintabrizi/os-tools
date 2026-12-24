@@ -31,12 +31,23 @@ export type MetaStatsRequest = z.infer<typeof metaStatsRequestSchema>;
 
 const count = z.number().int().nonnegative();
 
+const metaPerformanceTotalsSchema = z.object({
+  picks: count,
+  goals: count,
+  assists: count,
+  saves: count,
+  kos: count,
+  mvps: count,
+});
+export type MetaPerformanceTotals = z.infer<typeof metaPerformanceTotalsSchema>;
+
 export const metaCharacterStatsSchema = z.object({
   character: z.string(),
   picks: count,
   wins: count,
   pickCount: count,
   bans: count,
+  performance: metaPerformanceTotalsSchema.nullish(),
 });
 export type MetaCharacterStats = z.infer<typeof metaCharacterStatsSchema>;
 
@@ -67,6 +78,14 @@ export const metaHistoryDatasetSchema = z.array(
   }),
 );
 
+const metaMatchupSchema = z.object({
+  opponent: z.string(),
+  role: metaRoleSchema.exclude(["All"]),
+  games: count.positive(),
+  wins: count,
+});
+export type MetaMatchup = z.infer<typeof metaMatchupSchema>;
+
 export const metaStatsSchema = z.object({
   startDay: z.string().nullable(),
   endDay: z.string().nullable(),
@@ -75,6 +94,7 @@ export const metaStatsSchema = z.object({
   pickDenominator: count,
   characters: z.array(metaCharacterStatsSchema),
   items: z.array(metaItemStatsSchema),
+  matchups: z.array(metaMatchupSchema).optional(),
   history: z.array(metaHistoryPointSchema).optional(),
 });
 export type MetaStats = z.infer<typeof metaStatsSchema>;

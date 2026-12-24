@@ -69,11 +69,11 @@ button {
   cursor: pointer;
 }
 
-.meta-striker-dialog::backdrop {
+.meta-dialog::backdrop {
   animation: meta-backdrop-in 200ms ease-out both;
 }
 
-.meta-striker-dialog[data-closing="true"]::backdrop {
+.meta-dialog[data-closing="true"]::backdrop {
   animation: meta-backdrop-out 200ms ease-out both;
 }
 
@@ -96,8 +96,8 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .meta-striker-dialog::backdrop,
-  .meta-striker-dialog[data-closing="true"]::backdrop {
+  .meta-dialog::backdrop,
+  .meta-dialog[data-closing="true"]::backdrop {
     animation: none;
   }
 }

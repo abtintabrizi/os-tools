@@ -1,15 +1,14 @@
 import type { MetaHistoryPoint } from "@os-tools/shared";
 import { useState } from "react";
 
-import type { TierBaseline } from "../metaTiers";
+import { radarRadius } from "../metaPerformance";
+import type { MetaRow } from "../types";
 
 const METRICS = [
-  { key: "winRate", label: "Win rate", color: "#4ade80" },
-  { key: "pickRate", label: "Pick rate", color: "#60a5fa" },
-  { key: "banRate", label: "Ban rate", color: "#f87171" },
+  { key: "winRate", label: "Win Rate", color: "#4ade80" },
+  { key: "pickRate", label: "Pick Rate", color: "#60a5fa" },
+  { key: "banRate", label: "Ban Rate", color: "#f87171" },
 ] as const;
-
-type Rates = Record<(typeof METRICS)[number]["key"], number | null>;
 
 function percent(value: number | null) {
   return value === null ? "—" : `${value.toFixed(1)}%`;
@@ -19,32 +18,70 @@ function rate(numerator: number, denominator: number) {
   return denominator ? (100 * numerator) / denominator : null;
 }
 
-function radarPoint(index: number, ratio: number) {
-  const angle = -Math.PI / 2 + (index * 2 * Math.PI) / 3;
+const PERFORMANCE_METRICS = [
+  { key: "goals", label: "Goals" },
+  { key: "assists", label: "Assists" },
+  { key: "saves", label: "Saves" },
+  { key: "kos", label: "KOs" },
+  { key: "mvps", label: "MVP Rate" },
+] as const;
+
+function radarPoint(index: number, dimensions: number, ratio: number) {
+  const angle = -Math.PI / 2 + (index * 2 * Math.PI) / dimensions;
   return [150 + (Math.cos(angle) * 96 * ratio) / 2, 116 + (Math.sin(angle) * 96 * ratio) / 2] as const;
 }
 
-export function MetaRadar({ values, baseline }: { values: Rates; baseline: TierBaseline }) {
-  const polygon = (ratio: number) => METRICS.map((_, index) => radarPoint(index, ratio).join(",")).join(" ");
-  const points = METRICS.map(({ key }, index) => {
-    const average = baseline[key];
-    const ratio = average > 0 && values[key] !== null ? Math.min(2, values[key] / average) : 0;
-    return radarPoint(index, ratio).join(",");
-  }).join(" ");
+export function MetaRadar({ row }: { row: MetaRow }) {
+  const { baseline, performance, performanceBaseline } = row;
+  const rateMetrics = METRICS.map(({ key, label }) => ({
+    key,
+    label,
+    value: row[key],
+    average: baseline[key],
+    format: percent,
+  }));
+  const performanceMetrics =
+    performance?.picks && performanceBaseline.picks
+      ? PERFORMANCE_METRICS.map(({ key, label }) => ({
+          key,
+          label,
+          value: performance[key] / performance.picks,
+          average: performanceBaseline[key] / performanceBaseline.picks,
+          format: (value: number | null) => {
+            if (value === null) {
+              return "—";
+            }
+            return key === "mvps" ? percent(value * 100) : value.toFixed(2);
+          },
+        }))
+      : [];
+  const metrics = [...rateMetrics, ...performanceMetrics];
+  const dimensions = metrics.length;
+  const polygon = (ratio: number) =>
+    metrics.map((_, index) => radarPoint(index, dimensions, ratio).join(",")).join(" ");
+  const points = metrics
+    .map(({ key, value, average }, index) =>
+      radarPoint(
+        index,
+        dimensions,
+        radarRadius(value, average, key === "winRate" || key === "mvps" ? row.radarRanges[key] : undefined),
+      ).join(","),
+    )
+    .join(" ");
 
   return (
     <section className="rounded-xl border border-white/10 bg-tools-carbon p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-bold">Performance vs role average</h3>
+        <h3 className="font-bold">Performance vs Role Average</h3>
         <span className="flex items-center gap-1.5 text-xs text-white/50">
-          <span className="w-4 border-t border-dashed border-tools-green-light" /> Role average
+          <span className="w-4 border-t border-dashed border-tools-green-light" /> Role Average
         </span>
       </div>
       <svg
         viewBox="0 0 300 240"
         className="mx-auto block max-h-48 w-full"
         role="img"
-        aria-label="Win, pick and ban rates compared with role averages; outer boundary is twice the average"
+        aria-label="Striker performance compared with role averages. Win and MVP Rates also account for the range across strikers in that role."
       >
         {[0.5, 1, 1.5, 2].map((ratio) => (
           <polygon
@@ -56,8 +93,8 @@ export function MetaRadar({ values, baseline }: { values: Rates; baseline: TierB
             strokeDasharray={ratio === 1 ? "4 3" : undefined}
           />
         ))}
-        {METRICS.map(({ key }, index) => {
-          const [x, y] = radarPoint(index, 2);
+        {metrics.map(({ key }, index) => {
+          const [x, y] = radarPoint(index, dimensions, 2);
           return <line key={key} x1="150" y1="116" x2={x} y2={y} stroke="white" strokeOpacity="0.15" />;
         })}
         <polygon
@@ -68,30 +105,31 @@ export function MetaRadar({ values, baseline }: { values: Rates; baseline: TierB
           strokeWidth="2.5"
           strokeLinejoin="round"
         />
-        {METRICS.map(({ key, label }, index) => {
-          const [x, y] = radarPoint(index, 2.45);
+        {metrics.map(({ key, label }, index) => {
+          const [x, y] = radarPoint(index, dimensions, 2.35);
           return (
-            <text
-              key={key}
-              x={x}
-              y={y + (index === 0 ? 8 : 3)}
-              textAnchor="middle"
-              className="fill-white/75 text-[10px]"
-            >
+            <text key={key} x={x} y={Math.max(10, y + 3)} textAnchor="middle" className="fill-white/75 text-[10px]">
               {label}
             </text>
           );
         })}
       </svg>
-      <div className="grid grid-cols-3 divide-x divide-white/10 text-center tabular-nums">
-        {METRICS.map(({ key, label }) => (
-          <div key={key} className="px-2">
+      <div
+        className={`grid gap-x-2 gap-y-3 text-center tabular-nums ${performanceMetrics.length ? "grid-cols-4" : "grid-cols-3"}`}
+      >
+        {metrics.map(({ key, label, value, average, format }) => (
+          <div key={key}>
             <p className="text-xs text-white/50">{label}</p>
-            <p className="font-bold text-tools-gold">{percent(values[key])}</p>
-            <p className="text-xs text-white/45">Avg {percent(baseline[key])}</p>
+            <p className="font-bold text-tools-gold">{format(value)}</p>
+            <p className="text-xs text-white/45">Avg {format(average)}</p>
           </div>
         ))}
       </div>
+      {performance && performance.picks < row.picks && (
+        <p className="mt-3 border-t border-white/10 pt-2 text-center text-xs text-white/50">
+          Match stats cover {performance.picks} of {row.picks} appearances.
+        </p>
+      )}
     </section>
   );
 }
@@ -152,7 +190,7 @@ export function MetaHistoryChart({ history, loading = false }: { history: MetaHi
   return (
     <section className="rounded-xl border border-white/10 bg-tools-carbon p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-bold">Patch history</h3>
+        <h3 className="font-bold">Patch History</h3>
         <div className="flex flex-wrap gap-3 text-xs text-white/60">
           {METRICS.map(({ key, label, color }) => (
             <span key={key} className="flex items-center gap-1.5">

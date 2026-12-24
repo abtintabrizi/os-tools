@@ -1,6 +1,7 @@
-import type { MetaCharacterStats } from "@os-tools/shared";
+import type { MetaCharacterStats, MetaPerformanceTotals } from "@os-tools/shared";
 
 import type { PlayingRole } from "./constants";
+import type { RadarRanges } from "./metaPerformance";
 import type { TierBaseline } from "./metaTiers";
 
 export type SortKey = "character" | "tier" | "winRate" | "pickRate" | "banRate" | "presence" | "picks";
@@ -15,6 +16,8 @@ export type MetaRow = MetaCharacterStats & {
   banRate: number | null;
   tier: number | null;
   baseline: TierBaseline;
+  performanceBaseline: MetaPerformanceTotals;
+  radarRanges: RadarRanges;
 };
 
 export interface MetaStrikerView {

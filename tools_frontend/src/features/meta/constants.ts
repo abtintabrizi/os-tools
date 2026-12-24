@@ -85,5 +85,5 @@ export const WINDOWS: { value: MetaWindow; label: string }[] = [
   { value: "30d", label: "30D" },
   { value: "patch", label: "Patch" },
 ];
-export const LOW_SAMPLE_STRIKER_PICKS = 50;
-export const LOW_SAMPLE_ITEM_PICKS = 10;
+export const LOW_SAMPLE_STRIKER_PICKS = 100;
+export const LOW_SAMPLE_ITEM_PICKS = 25;

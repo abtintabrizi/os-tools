@@ -162,7 +162,7 @@ export function TierlistTierEditor({
 }) {
   const [draft, setDraft] = useState(tier);
   return (
-    <TierlistPopover anchor={anchor} title="Edit tier" onClose={onClose}>
+    <TierlistPopover anchor={anchor} title="Edit Tier" onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault();

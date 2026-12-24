@@ -14,6 +14,9 @@ database aggregation details live in the [ranked collector guide](../../../../to
   apply to their own table or tierlist. Gear and awakening filters remain independent.
 - `metaTiers.ts` defines the tier thresholds and presentation colors. Use the same tier labels
   for both the table and tierlist. Tierlist cards open the same detail dialog as table rows.
+- The striker radar compares role-specific stats. Goals, assists, saves, and KOs are per
+  appearance, and MVP rate is MVPs divided by appearances. Use the performance sample count
+  for these averages because older daily rows may lack raw match stats.
 - `pages/CustomTierlistPage.tsx` is a client-only editor at `/meta/tierlist/custom`.
   `customTierlist.ts` keeps one placement per striker and role, plus one per gear and awakening
   across the complete catalogue. The hook persists the board and ordered editable tiers in local

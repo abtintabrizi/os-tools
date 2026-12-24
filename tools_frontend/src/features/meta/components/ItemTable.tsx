@@ -106,8 +106,8 @@ export function ItemTable({
               <tr>
                 <SortableHeader column="item" label="Item" sort={sort} onSort={toggleSort} alignLeft />
                 <SortableHeader column="tier" label="Tier" sort={sort} onSort={toggleSort} />
-                <SortableHeader column="winRate" label="Win rate" sort={sort} onSort={toggleSort} />
-                <SortableHeader column="pickRate" label="Pick rate" sort={sort} onSort={toggleSort} />
+                <SortableHeader column="winRate" label="Win Rate" sort={sort} onSort={toggleSort} />
+                <SortableHeader column="pickRate" label="Pick Rate" sort={sort} onSort={toggleSort} />
                 <SortableHeader column="picks" label="Picks" sort={sort} onSort={toggleSort} />
               </tr>
             </thead>
@@ -136,7 +136,7 @@ export function ItemTable({
                       <span className="relative inline-flex items-center">
                         {item.picks < LOW_SAMPLE_ITEM_PICKS && (
                           <span className="absolute right-full top-1/2 mr-1.5 flex -translate-y-1/2 items-center">
-                            <LowSampleWarning count={item.picks} threshold={LOW_SAMPLE_ITEM_PICKS} />
+                            <LowSampleWarning threshold={LOW_SAMPLE_ITEM_PICKS} />
                           </span>
                         )}
                         {number(item.picks)}

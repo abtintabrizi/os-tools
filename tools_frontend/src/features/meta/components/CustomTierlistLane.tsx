@@ -271,8 +271,8 @@ function TierlistLaneLabel({
         <button
           type="button"
           onClick={(event) => onEdit(event.currentTarget)}
-          aria-label={`Edit tier ${label}`}
-          title="Edit tier"
+          aria-label={`Edit Tier ${label}`}
+          title="Edit Tier"
           className="absolute top-1.5 right-1.5 rounded p-1 text-current opacity-55 transition-opacity hover:bg-white/10 hover:opacity-100"
         >
           <Pencil size={13} />
