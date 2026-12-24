@@ -1,3 +1,6 @@
+export const STRIKER_TIER_EXPLANATION =
+  "Win rate carries the most weight, with smaller contributions from pick and ban rates. With fewer picks, win rate is adjusted toward the role average.";
+
 export interface TierSample {
   picks: number;
   wins: number;

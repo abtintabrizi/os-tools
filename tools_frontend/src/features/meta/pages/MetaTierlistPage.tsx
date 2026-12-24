@@ -4,6 +4,7 @@ import { useOutletContext } from "react-router-dom";
 import { LowSampleWarning } from "../components/LowSampleWarning";
 import { RoleIcon } from "../components/MetaBadges";
 import { StrikerPortrait } from "../components/StrikerPortrait";
+import { StrikerTierHelp } from "../components/StrikerTierHelp";
 import { StrikerViewHeader } from "../components/StrikerViewHeader";
 import { LOW_SAMPLE_STRIKER_PICKS } from "../constants";
 import { number, percent, strikerName, winColor } from "../formatters";
@@ -23,7 +24,7 @@ export default function MetaTierlistPage() {
       aria-busy={view.loading}
       className="min-w-0 overflow-hidden rounded-xl border border-white/10 bg-tools-carbon"
     >
-      <StrikerViewHeader title="Striker tierlist" view={view}>
+      <StrikerViewHeader title="Striker tierlist" view={view} help={<StrikerTierHelp />}>
         <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-white/10 bg-tools-graphite px-3 py-2 text-xs font-semibold">
           <input
             type="checkbox"

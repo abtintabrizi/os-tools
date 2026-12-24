@@ -1,4 +1,3 @@
-import type { MetaRole } from "@os-tools/shared";
 import { useEffect, useState } from "react";
 
 import {
@@ -9,7 +8,6 @@ import {
   normalizeCustomTierlist,
   type RankedTierId,
   removeCustomTier,
-  resetTierlistRole,
   type TierlistEntryId,
   type TierlistPlacement,
 } from "../customTierlist";
@@ -41,8 +39,8 @@ export function useCustomTierlist() {
     setTierlist((previous) => ({ ...previous, board: moveTierlistEntry(previous.board, id, target) }));
   }
 
-  function reset(role: MetaRole) {
-    setTierlist((previous) => ({ ...previous, board: resetTierlistRole(previous.board, role) }));
+  function reset() {
+    setTierlist(normalizeCustomTierlist(undefined));
   }
 
   function updateTier(value: CustomTier) {
