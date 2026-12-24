@@ -1,7 +1,7 @@
-import { Awakening, Gear, type MetaRole, type Striker, STRIKER_POOL } from "@os-tools/shared";
+import { Awakening, type Gear, type MetaRole, type Striker, STRIKER_POOL } from "@os-tools/shared";
 
 import { AWAKENING_ICONS, STRIKER_METADATA } from "../common/constants/constants";
-import { GEAR_ICONS, PLAYING_ROLES, type PlayingRole } from "./constants";
+import { GEAR_BY_ROLE, GEAR_ICONS, PLAYING_ROLES, type PlayingRole } from "./constants";
 import { Tier } from "./metaTiers";
 
 export enum TierlistEntryKind {
@@ -39,6 +39,8 @@ export const TIERLIST_POOL_LABELS: Record<TierlistEntryKind, string> = {
   [TierlistEntryKind.Awakening]: "Awakenings",
 };
 
+const gearOrder = PLAYING_ROLES.flatMap((role) => GEAR_BY_ROLE[role]);
+
 const entries: TierlistEntry[] = [
   ...STRIKER_POOL.flatMap((name) =>
     PLAYING_ROLES.map((role): TierlistEntry => ({
@@ -49,7 +51,7 @@ const entries: TierlistEntry[] = [
       icon: STRIKER_METADATA[name].icon,
     })),
   ),
-  ...Object.values(Gear).map((name): TierlistEntry => ({
+  ...gearOrder.map((name): TierlistEntry => ({
     id: `${TierlistEntryKind.Gear}:${name}`,
     kind: TierlistEntryKind.Gear,
     name,
@@ -73,10 +75,14 @@ export function matchesTierlistRole(entry: TierlistEntry, role: MetaRole) {
 }
 
 export function getTierlistEntries(board: CustomTierlist, tier: Tier, role: MetaRole, kind?: TierlistEntryKind) {
-  return board[tier].flatMap((id) => {
+  const visible = board[tier].flatMap((id) => {
     const entry = getTierlistEntry(id);
     return entry && matchesTierlistRole(entry, role) && (kind === undefined || entry.kind === kind) ? [entry] : [];
   });
+  if (tier === Tier.Unranked && kind === TierlistEntryKind.Gear) {
+    return visible.sort((left, right) => gearOrder.indexOf(left.name as Gear) - gearOrder.indexOf(right.name as Gear));
+  }
+  return visible;
 }
 
 export function normalizeTierlistLabels(value: unknown): TierlistLabels {

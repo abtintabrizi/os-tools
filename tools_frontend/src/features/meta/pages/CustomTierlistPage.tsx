@@ -1,6 +1,6 @@
 import type { MetaRole } from "@os-tools/shared";
 import { Download, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { CustomTierlistLane } from "../components/CustomTierlistLane";
@@ -9,6 +9,7 @@ import { ROLES } from "../constants";
 import {
   getTierlistEntries,
   RANKED_TIERS,
+  TIERLIST_DRAG_TYPE,
   type TierlistEntryId,
   TierlistEntryKind,
   type TierlistPlacement,
@@ -24,6 +25,7 @@ export default function CustomTierlistPage() {
   const [selected, setSelected] = useState<TierlistEntryId | null>(null);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dragging = useRef<{ id: TierlistEntryId; tier: Tier } | null>(null);
   const hasRanked = RANKED_TIERS.some((tier) => getTierlistEntries(board, tier, role).length > 0);
 
   function changeRole(value: MetaRole) {
@@ -32,8 +34,23 @@ export default function CustomTierlistPage() {
   }
 
   function place(id: TierlistEntryId, target: TierlistPlacement) {
+    dragging.current = null;
     move(id, target);
     setSelected(null);
+  }
+
+  function startDrag(id: TierlistEntryId, tier: Tier) {
+    dragging.current = { id, tier };
+    setSelected(null);
+  }
+
+  function finishDrag() {
+    const drag = dragging.current;
+    dragging.current = null;
+    if (drag && drag.tier !== Tier.Unranked) {
+      move(drag.id, { tier: Tier.Unranked });
+      setSelected(null);
+    }
   }
 
   async function download() {
@@ -49,15 +66,35 @@ export default function CustomTierlistPage() {
   }
 
   return (
-    <div className="grid gap-5">
+    <div
+      className="grid gap-5"
+      onDragOver={(event) => {
+        if (dragging.current && event.dataTransfer.types.includes(TIERLIST_DRAG_TYPE)) {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+        }
+      }}
+      onDrop={(event) => {
+        if (dragging.current && event.dataTransfer.types.includes(TIERLIST_DRAG_TYPE)) {
+          event.preventDefault();
+          finishDrag();
+        }
+      }}
+    >
       <section className="rounded-xl border border-white/10 bg-tools-carbon p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-2xl font-extrabold">Custom tierlist</h2>
             <p className="mt-1 text-sm text-white/55">
               Drag strikers, gear and awakenings into tiers or select an item and click a tier.
             </p>
           </div>
+          <p role="status" className="text-xs text-white/50">
+            {saved ? "Saved locally" : "Changes could not be saved"}
+          </p>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <RoleSelector role={role} setRole={changeRole} />
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -66,7 +103,7 @@ export default function CustomTierlistPage() {
                 reset(role);
                 setSelected(null);
               }}
-              className="flex h-10 items-center gap-2 rounded-lg border border-white/10 px-4 text-sm font-bold transition-colors enabled:hover:bg-white/10 disabled:cursor-default! disabled:opacity-50"
+              className="flex h-[46px] items-center gap-2 rounded-lg border border-white/10 px-4 text-sm font-bold transition-colors enabled:hover:bg-white/10 disabled:cursor-default! disabled:opacity-50"
               title="Reset visible rankings"
             >
               <RotateCcw size={16} /> Reset
@@ -75,17 +112,11 @@ export default function CustomTierlistPage() {
               type="button"
               disabled={!hasRanked || exporting}
               onClick={download}
-              className="flex h-10 items-center gap-2 rounded-lg bg-tools-gold px-4 text-sm font-bold text-black transition-colors enabled:hover:brightness-110 disabled:cursor-default! disabled:opacity-50"
+              className="flex h-[46px] items-center gap-2 rounded-lg bg-tools-gold px-4 text-sm font-bold text-black transition-colors enabled:hover:brightness-110 disabled:cursor-default! disabled:opacity-50"
             >
               <Download size={16} /> {exporting ? "Exporting…" : "Download PNG"}
             </button>
           </div>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <RoleSelector role={role} setRole={changeRole} />
-          <p role="status" className="text-xs text-white/50">
-            {saved ? "Saved locally" : "Changes could not be saved"}
-          </p>
         </div>
         {error && (
           <p role="alert" className="mt-3 text-sm text-tools-red-light">
@@ -104,6 +135,8 @@ export default function CustomTierlistPage() {
             selected={selected}
             onSelect={(id) => setSelected((previous) => (previous === id ? null : id))}
             onMove={place}
+            onDragStart={startDrag}
+            onDragEnd={finishDrag}
           />
         ))}
       </div>
@@ -117,6 +150,8 @@ export default function CustomTierlistPage() {
             selected={selected}
             onSelect={(id) => setSelected((previous) => (previous === id ? null : id))}
             onMove={place}
+            onDragStart={startDrag}
+            onDragEnd={finishDrag}
           />
         </div>
       ))}

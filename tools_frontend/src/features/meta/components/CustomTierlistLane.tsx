@@ -23,6 +23,8 @@ interface CustomTierlistLaneProps {
   selected: TierlistEntryId | null;
   onSelect: (id: TierlistEntryId) => void;
   onMove: (id: TierlistEntryId, placement: TierlistPlacement) => void;
+  onDragStart: (id: TierlistEntryId, tier: Tier) => void;
+  onDragEnd: () => void;
 }
 
 function setTileDragPreview(event: DragEvent<HTMLButtonElement>, entry: TierlistEntry) {
@@ -104,6 +106,8 @@ export function CustomTierlistLane({
   selected,
   onSelect,
   onMove,
+  onDragStart,
+  onDragEnd,
 }: CustomTierlistLaneProps) {
   const [target, setTarget] = useState<TierlistPlacement | null>(null);
   const label = pool ? TIERLIST_POOL_LABELS[pool] : (customLabel ?? tier);
@@ -181,9 +185,13 @@ export function CustomTierlistLane({
               event.dataTransfer.setData(TIERLIST_DRAG_TYPE, entry.id);
               event.dataTransfer.setData(`${TIERLIST_DRAG_TYPE}-${entry.kind}`, entry.id);
               event.dataTransfer.effectAllowed = "move";
+              onDragStart(entry.id, tier);
               setTileDragPreview(event, entry);
             }}
-            onDragEnd={() => setTarget(null)}
+            onDragEnd={() => {
+              setTarget(null);
+              onDragEnd();
+            }}
             onDragOver={(event) => allowDrop(event, position(event, entry.id))}
             onDrop={(event) => drop(event, position(event, entry.id))}
             onKeyDown={(event) => {
