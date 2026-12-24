@@ -25,6 +25,8 @@ interface CustomTierlistLaneProps {
   onMove: (id: TierlistEntryId, placement: TierlistPlacement) => void;
   onDragStart: (id: TierlistEntryId, tier: Tier) => void;
   onDragEnd: () => void;
+  target: TierlistPlacement | null;
+  onTargetChange: (target: TierlistPlacement | null) => void;
 }
 
 function setTileDragPreview(event: DragEvent<HTMLButtonElement>, entry: TierlistEntry) {
@@ -108,8 +110,9 @@ export function CustomTierlistLane({
   onMove,
   onDragStart,
   onDragEnd,
+  target,
+  onTargetChange,
 }: CustomTierlistLaneProps) {
-  const [target, setTarget] = useState<TierlistPlacement | null>(null);
   const label = pool ? TIERLIST_POOL_LABELS[pool] : (customLabel ?? tier);
   const canPlaceSelected = selected !== null && (!pool || getTierlistEntry(selected)?.kind === pool);
 
@@ -123,9 +126,7 @@ export function CustomTierlistLane({
     event.preventDefault();
     event.stopPropagation();
     event.dataTransfer.dropEffect = "move";
-    setTarget((previous) =>
-      previous && previous.anchor === placement.anchor && previous.after === placement.after ? previous : placement,
-    );
+    onTargetChange(placement);
   }
 
   function drop(event: DragEvent, placement: TierlistPlacement) {
@@ -135,7 +136,7 @@ export function CustomTierlistLane({
     }
     event.preventDefault();
     event.stopPropagation();
-    setTarget(null);
+    onTargetChange(null);
     onMove(entry.id, placement);
   }
 
@@ -146,12 +147,12 @@ export function CustomTierlistLane({
 
   return (
     <div
-      className={`flex min-h-24 ${target ? "bg-white/5" : ""}`}
+      className={`flex ${pool ? "min-h-28" : "min-h-24"} ${target ? "bg-white/5" : ""}`}
       onDragOver={(event) => allowDrop(event, { tier })}
       onDrop={(event) => drop(event, { tier })}
       onDragLeave={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setTarget(null);
+          onTargetChange(null);
         }
       }}
     >
@@ -189,7 +190,6 @@ export function CustomTierlistLane({
               setTileDragPreview(event, entry);
             }}
             onDragEnd={() => {
-              setTarget(null);
               onDragEnd();
             }}
             onDragOver={(event) => allowDrop(event, position(event, entry.id))}
@@ -254,7 +254,7 @@ function TierlistLaneLabel({
 
   return (
     <div
-      className={`relative flex w-24 shrink-0 items-center justify-center border-r border-white/10 sm:w-32 ${TIER_STYLES[tier]}`}
+      className={`relative flex shrink-0 items-center justify-center border-r border-white/10 ${tier === Tier.Unranked ? "w-10 sm:w-12" : "w-24 sm:w-32"} ${TIER_STYLES[tier]}`}
     >
       {draft === null ? (
         <button
@@ -262,9 +262,13 @@ function TierlistLaneLabel({
           disabled={!canPlace}
           onClick={onPlace}
           aria-label={`Move selected item to ${label}`}
-          className={`size-full break-words px-2 font-extrabold enabled:hover:brightness-150 disabled:cursor-default! disabled:opacity-100! ${label.length > 3 ? "text-xs sm:text-sm" : "text-2xl sm:text-3xl"}`}
+          className={`flex size-full items-center justify-center break-words px-2 font-extrabold enabled:hover:brightness-150 disabled:cursor-default! disabled:opacity-100! ${label.length > 3 || tier === Tier.Unranked ? "text-xs sm:text-sm" : "text-2xl sm:text-3xl"}`}
         >
-          {label}
+          <span
+            className={tier === Tier.Unranked ? "rotate-180 whitespace-nowrap [writing-mode:vertical-rl]" : "min-w-0"}
+          >
+            {label}
+          </span>
         </button>
       ) : (
         <input

@@ -18,6 +18,10 @@ import { useCustomTierlist } from "../hooks/useCustomTierlist";
 import { Tier } from "../metaTiers";
 import { exportCustomTierlist } from "../util/exportCustomTierlist";
 
+interface ActiveDropTarget extends TierlistPlacement {
+  pool?: TierlistEntryKind;
+}
+
 export default function CustomTierlistPage() {
   const location = useLocation();
   const [role, setRole] = useState<MetaRole>(() => ROLES.find((value) => value === location.state?.role) ?? "All");
@@ -25,6 +29,7 @@ export default function CustomTierlistPage() {
   const [selected, setSelected] = useState<TierlistEntryId | null>(null);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<ActiveDropTarget | null>(null);
   const dragging = useRef<{ id: TierlistEntryId; tier: Tier } | null>(null);
   const hasRanked = RANKED_TIERS.some((tier) => getTierlistEntries(board, tier, role).length > 0);
 
@@ -35,22 +40,38 @@ export default function CustomTierlistPage() {
 
   function place(id: TierlistEntryId, target: TierlistPlacement) {
     dragging.current = null;
+    setDropTarget(null);
     move(id, target);
     setSelected(null);
   }
 
   function startDrag(id: TierlistEntryId, tier: Tier) {
     dragging.current = { id, tier };
+    setDropTarget(null);
     setSelected(null);
   }
 
   function finishDrag() {
     const drag = dragging.current;
     dragging.current = null;
+    setDropTarget(null);
     if (drag && drag.tier !== Tier.Unranked) {
       move(drag.id, { tier: Tier.Unranked });
       setSelected(null);
     }
+  }
+
+  function updateDropTarget(tier: Tier, pool: TierlistEntryKind | undefined, target: TierlistPlacement | null) {
+    setDropTarget((previous) => {
+      const sameLane = previous?.tier === tier && previous.pool === pool;
+      if (!target) {
+        return sameLane ? null : previous;
+      }
+      if (sameLane && previous.anchor === target.anchor && previous.after === target.after) {
+        return previous;
+      }
+      return { ...target, pool };
+    });
   }
 
   async function download() {
@@ -72,6 +93,7 @@ export default function CustomTierlistPage() {
         if (dragging.current && event.dataTransfer.types.includes(TIERLIST_DRAG_TYPE)) {
           event.preventDefault();
           event.dataTransfer.dropEffect = "move";
+          setDropTarget(null);
         }
       }}
       onDrop={(event) => {
@@ -137,6 +159,8 @@ export default function CustomTierlistPage() {
             onMove={place}
             onDragStart={startDrag}
             onDragEnd={finishDrag}
+            target={dropTarget?.tier === tier ? dropTarget : null}
+            onTargetChange={(target) => updateDropTarget(tier, undefined, target)}
           />
         ))}
       </div>
@@ -152,6 +176,8 @@ export default function CustomTierlistPage() {
             onMove={place}
             onDragStart={startDrag}
             onDragEnd={finishDrag}
+            target={dropTarget?.tier === Tier.Unranked && dropTarget.pool === pool ? dropTarget : null}
+            onTargetChange={(target) => updateDropTarget(Tier.Unranked, pool, target)}
           />
         </div>
       ))}
