@@ -1,30 +1,32 @@
 import { Pencil } from "lucide-react";
-import { type DragEvent, useState } from "react";
+import type { DragEvent } from "react";
 
 import {
+  type CustomTier,
   getTierlistEntry,
-  MAX_TIER_LABEL_LENGTH,
   TIERLIST_DRAG_TYPE,
   TIERLIST_POOL_LABELS,
   type TierlistEntry,
   type TierlistEntryId,
   TierlistEntryKind,
   type TierlistPlacement,
+  type TierlistTierId,
 } from "../customTierlist";
 import { Tier, TIER_STYLES } from "../metaTiers";
 import { RoleIcon } from "./MetaBadges";
 
 interface CustomTierlistLaneProps {
-  tier: Tier;
-  label?: string;
+  tier: TierlistTierId;
+  definition?: CustomTier;
   pool?: TierlistEntryKind;
-  onRename?: (label: string) => void;
+  onEdit?: (anchor: HTMLButtonElement) => void;
   entries: TierlistEntry[];
   selected: TierlistEntryId | null;
-  onSelect: (id: TierlistEntryId) => void;
+  onSelect: (id: TierlistEntryId, anchor: HTMLButtonElement) => void;
+  openEntry: TierlistEntryId | null;
   onMove: (id: TierlistEntryId, placement: TierlistPlacement) => void;
-  onDragStart: (id: TierlistEntryId, tier: Tier) => void;
-  onDragEnd: () => void;
+  onDragStart: (id: TierlistEntryId, tier: TierlistTierId) => void;
+  onDragEnd: (event: DragEvent<HTMLButtonElement>) => void;
   target: TierlistPlacement | null;
   onTargetChange: (target: TierlistPlacement | null) => void;
 }
@@ -101,19 +103,20 @@ function setTileDragPreview(event: DragEvent<HTMLButtonElement>, entry: Tierlist
 
 export function CustomTierlistLane({
   tier,
-  label: customLabel,
+  definition,
   pool,
-  onRename,
+  onEdit,
   entries,
   selected,
   onSelect,
+  openEntry,
   onMove,
   onDragStart,
   onDragEnd,
   target,
   onTargetChange,
 }: CustomTierlistLaneProps) {
-  const label = pool ? TIERLIST_POOL_LABELS[pool] : (customLabel ?? tier);
+  const label = pool ? TIERLIST_POOL_LABELS[pool] : (definition?.label ?? tier);
   const canPlaceSelected = selected !== null && (!pool || getTierlistEntry(selected)?.kind === pool);
 
   function allowDrop(event: DragEvent, placement: TierlistPlacement) {
@@ -147,6 +150,7 @@ export function CustomTierlistLane({
 
   return (
     <div
+      data-tierlist-tier={tier}
       className={`flex ${pool ? "min-h-28" : "min-h-24"} ${target ? "bg-white/5" : ""}`}
       onDragOver={(event) => allowDrop(event, { tier })}
       onDrop={(event) => drop(event, { tier })}
@@ -159,13 +163,14 @@ export function CustomTierlistLane({
       <TierlistLaneLabel
         tier={tier}
         label={label}
+        definition={definition}
         canPlace={canPlaceSelected}
         onPlace={() => {
           if (selected) {
             onMove(selected, { tier });
           }
         }}
-        onRename={onRename}
+        onEdit={onEdit}
       />
       <div className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] content-center gap-2 p-3 sm:grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))]">
         {entries.length === 0 && (
@@ -179,9 +184,11 @@ export function CustomTierlistLane({
             type="button"
             draggable
             aria-pressed={selected === entry.id}
+            aria-haspopup="dialog"
+            aria-expanded={openEntry === entry.id}
             aria-label={entry.kind === TierlistEntryKind.Striker ? `${entry.name} ${entry.role}` : entry.name}
             title={entry.kind === TierlistEntryKind.Striker ? `${entry.name} · ${entry.role}` : entry.name}
-            onClick={() => onSelect(entry.id)}
+            onClick={(event) => onSelect(entry.id, event.currentTarget)}
             onDragStart={(event) => {
               event.dataTransfer.setData(TIERLIST_DRAG_TYPE, entry.id);
               event.dataTransfer.setData(`${TIERLIST_DRAG_TYPE}-${entry.kind}`, entry.id);
@@ -189,9 +196,7 @@ export function CustomTierlistLane({
               onDragStart(entry.id, tier);
               setTileDragPreview(event, entry);
             }}
-            onDragEnd={() => {
-              onDragEnd();
-            }}
+            onDragEnd={onDragEnd}
             onDragOver={(event) => allowDrop(event, position(event, entry.id))}
             onDrop={(event) => drop(event, position(event, entry.id))}
             onKeyDown={(event) => {
@@ -233,69 +238,42 @@ export function CustomTierlistLane({
 function TierlistLaneLabel({
   tier,
   label,
+  definition,
   canPlace,
   onPlace,
-  onRename,
+  onEdit,
 }: {
-  tier: Tier;
+  tier: TierlistTierId;
   label: string;
+  definition?: CustomTier;
   canPlace: boolean;
   onPlace: () => void;
-  onRename?: (label: string) => void;
+  onEdit?: (anchor: HTMLButtonElement) => void;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
-
-  function commit() {
-    if (draft !== null) {
-      onRename?.(draft);
-      setDraft(null);
-    }
-  }
-
+  const unranked = tier === Tier.Unranked;
   return (
     <div
-      className={`relative flex shrink-0 items-center justify-center border-r border-white/10 ${tier === Tier.Unranked ? "w-10 sm:w-12" : "w-24 sm:w-32"} ${TIER_STYLES[tier]}`}
+      className={`relative flex shrink-0 items-center justify-center border-r border-white/10 ${unranked ? `w-10 sm:w-12 ${TIER_STYLES[Tier.Unranked]}` : "w-24 sm:w-32"}`}
+      style={definition ? { backgroundColor: definition.backgroundColor, color: definition.textColor } : undefined}
     >
-      {draft === null ? (
+      <button
+        type="button"
+        disabled={!canPlace}
+        onClick={onPlace}
+        aria-label={`Move selected item to ${label}`}
+        className={`flex size-full items-center justify-center break-words px-2 font-extrabold enabled:hover:brightness-150 disabled:cursor-default! disabled:opacity-100! ${label.length > 3 || unranked ? "text-xs sm:text-sm" : "text-2xl sm:text-3xl"}`}
+      >
+        <span className={unranked ? "rotate-180 whitespace-nowrap [writing-mode:vertical-rl]" : "min-w-0"}>
+          {label}
+        </span>
+      </button>
+      {onEdit && (
         <button
           type="button"
-          disabled={!canPlace}
-          onClick={onPlace}
-          aria-label={`Move selected item to ${label}`}
-          className={`flex size-full items-center justify-center break-words px-2 font-extrabold enabled:hover:brightness-150 disabled:cursor-default! disabled:opacity-100! ${label.length > 3 || tier === Tier.Unranked ? "text-xs sm:text-sm" : "text-2xl sm:text-3xl"}`}
-        >
-          <span
-            className={tier === Tier.Unranked ? "rotate-180 whitespace-nowrap [writing-mode:vertical-rl]" : "min-w-0"}
-          >
-            {label}
-          </span>
-        </button>
-      ) : (
-        <input
-          autoFocus
-          value={draft}
-          maxLength={MAX_TIER_LABEL_LENGTH}
-          aria-label={`Tier ${tier} name`}
-          onChange={(event) => setDraft(event.target.value)}
-          onBlur={commit}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              commit();
-            }
-            if (event.key === "Escape") {
-              setDraft(null);
-            }
-          }}
-          className="mx-2 w-full min-w-0 rounded border border-white/20 bg-tools-void px-1 py-2 text-center text-sm font-bold text-white outline-none focus:border-tools-gold"
-        />
-      )}
-      {onRename && draft === null && (
-        <button
-          type="button"
-          onClick={() => setDraft(label)}
-          aria-label={`Rename tier ${tier}`}
-          title="Rename tier"
-          className="absolute top-1.5 right-1.5 rounded p-1 text-white/40 transition-colors hover:bg-white/10 hover:text-white"
+          onClick={(event) => onEdit(event.currentTarget)}
+          aria-label={`Edit tier ${label}`}
+          title="Edit tier"
+          className="absolute top-1.5 right-1.5 rounded p-1 text-current opacity-55 transition-opacity hover:bg-white/10 hover:opacity-100"
         >
           <Pencil size={13} />
         </button>

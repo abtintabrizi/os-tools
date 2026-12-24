@@ -2,41 +2,40 @@ import type { MetaRole } from "@os-tools/shared";
 import { useEffect, useState } from "react";
 
 import {
+  createCustomTier,
   CUSTOM_TIERLIST_STORAGE_KEY,
-  type CustomTierlist,
-  MAX_TIER_LABEL_LENGTH,
+  type CustomTier,
   moveTierlistEntry,
   normalizeCustomTierlist,
-  normalizeTierlistLabels,
+  type RankedTierId,
+  removeCustomTier,
   resetTierlistRole,
   type TierlistEntryId,
-  type TierlistLabels,
   type TierlistPlacement,
 } from "../customTierlist";
-import { Tier } from "../metaTiers";
 
-function loadTierlist(): { board: CustomTierlist; labels: TierlistLabels } {
+function loadTierlist() {
   try {
     const stored = localStorage.getItem(CUSTOM_TIERLIST_STORAGE_KEY);
     const value: unknown = stored ? JSON.parse(stored) : undefined;
-    return { board: normalizeCustomTierlist(value), labels: normalizeTierlistLabels(value) };
+    return normalizeCustomTierlist(value);
   } catch {
-    return { board: normalizeCustomTierlist(undefined), labels: {} };
+    return normalizeCustomTierlist(undefined);
   }
 }
 
 export function useCustomTierlist() {
-  const [{ board, labels }, setTierlist] = useState(loadTierlist);
+  const [{ board, tiers }, setTierlist] = useState(loadTierlist);
   const [saved, setSaved] = useState(true);
 
   useEffect(() => {
     try {
-      localStorage.setItem(CUSTOM_TIERLIST_STORAGE_KEY, JSON.stringify({ ...board, labels }));
+      localStorage.setItem(CUSTOM_TIERLIST_STORAGE_KEY, JSON.stringify({ ...board, tiers }));
       setSaved(true);
     } catch {
       setSaved(false);
     }
-  }, [board, labels]);
+  }, [board, tiers]);
 
   function move(id: TierlistEntryId, target: TierlistPlacement) {
     setTierlist((previous) => ({ ...previous, board: moveTierlistEntry(previous.board, id, target) }));
@@ -46,12 +45,27 @@ export function useCustomTierlist() {
     setTierlist((previous) => ({ ...previous, board: resetTierlistRole(previous.board, role) }));
   }
 
-  function rename(tier: Tier, label: string) {
+  function updateTier(value: CustomTier) {
     setTierlist((previous) => ({
       ...previous,
-      labels: { ...previous.labels, [tier]: label.trim().slice(0, MAX_TIER_LABEL_LENGTH) || tier },
+      tiers: previous.tiers.map((tier) => (tier.id === value.id ? value : tier)),
     }));
   }
 
-  return { board, labels, saved, move, reset, rename };
+  function addTier(after?: RankedTierId) {
+    const tier = createCustomTier();
+    setTierlist((previous) => {
+      const index =
+        after === undefined ? previous.tiers.length : previous.tiers.findIndex((item) => item.id === after) + 1;
+      const next = [...previous.tiers];
+      next.splice(index, 0, tier);
+      return { tiers: next, board: { ...previous.board, [tier.id]: [] } };
+    });
+  }
+
+  function removeTier(id: RankedTierId) {
+    setTierlist((previous) => removeCustomTier(previous, id));
+  }
+
+  return { board, tiers, saved, move, reset, updateTier, addTier, removeTier };
 }

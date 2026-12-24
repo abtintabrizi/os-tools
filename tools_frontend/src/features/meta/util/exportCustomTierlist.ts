@@ -3,14 +3,7 @@ import { createElement } from "react";
 
 import { downloadCanvasPng, loadImage } from "../../common/util/images";
 import { PLAYING_ROLES, type PlayingRole, ROLE_ICONS } from "../constants";
-import {
-  type CustomTierlist,
-  getTierlistEntries,
-  RANKED_TIERS,
-  TierlistEntryKind,
-  type TierlistLabels,
-} from "../customTierlist";
-import { Tier } from "../metaTiers";
+import { type CustomTier, type CustomTierlist, getTierlistEntries, TierlistEntryKind } from "../customTierlist";
 
 const WIDTH = 1280;
 const HEADER_HEIGHT = 66;
@@ -19,17 +12,6 @@ const PADDING = 14;
 const PORTRAIT_SIZE = 76;
 const GAP = 10;
 const COLUMNS = Math.floor((WIDTH - LABEL_WIDTH - 2 * PADDING + GAP) / (PORTRAIT_SIZE + GAP));
-
-const TIER_COLOR_VARIABLES: Record<Tier, string> = {
-  [Tier.SPlus]: "--color-tools-gold",
-  [Tier.S]: "--color-tools-gold",
-  [Tier.A]: "--color-tools-green-light",
-  [Tier.B]: "--color-tools-blue",
-  [Tier.C]: "--color-white",
-  [Tier.D]: "--color-tools-red-light",
-  [Tier.F]: "--color-tools-red-light",
-  [Tier.Unranked]: "--color-white",
-};
 
 const ROLE_COLOR_VARIABLES: Record<PlayingRole, string> = {
   Forward: "--color-tools-red-light",
@@ -40,9 +22,9 @@ function color(variable: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(variable).trim() || "#ffffff";
 }
 
-export async function exportCustomTierlist(board: CustomTierlist, role: MetaRole, labels: TierlistLabels) {
-  const rows = RANKED_TIERS.map((tier) => {
-    const entries = getTierlistEntries(board, tier, role);
+export async function exportCustomTierlist(board: CustomTierlist, role: MetaRole, tiers: CustomTier[]) {
+  const rows = tiers.map((tier) => {
+    const entries = getTierlistEntries(board, tier.id, role);
     const lines = Math.max(1, Math.ceil(entries.length / COLUMNS));
     const height = 2 * PADDING + lines * PORTRAIT_SIZE + (lines - 1) * GAP;
     return { tier, entries, height };
@@ -84,13 +66,10 @@ export async function exportCustomTierlist(board: CustomTierlist, role: MetaRole
 
   let y = HEADER_HEIGHT;
   for (const { tier, entries, height } of rows) {
-    const tierColor = color(TIER_COLOR_VARIABLES[tier]);
-    context.fillStyle = tierColor;
-    context.globalAlpha = 0.12;
+    context.fillStyle = tier.backgroundColor;
     context.fillRect(0, y, LABEL_WIDTH, height);
-    context.globalAlpha = 1;
-    context.fillStyle = tierColor;
-    const label = labels[tier] ?? tier;
+    context.fillStyle = tier.textColor;
+    const label = tier.label;
     context.font = `800 ${label.length > 3 ? 23 : 42}px Syne, sans-serif`;
     context.textAlign = "center";
     context.textBaseline = "middle";

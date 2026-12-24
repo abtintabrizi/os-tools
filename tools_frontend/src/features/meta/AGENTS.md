@@ -16,10 +16,12 @@ database aggregation details live in the [ranked collector guide](../../../../to
   for both the table and tierlist. Tierlist cards open the same detail dialog as table rows.
 - `pages/CustomTierlistPage.tsx` is a client-only editor at `/meta/tierlist/custom`.
   `customTierlist.ts` keeps one placement per striker and role, plus one per gear and awakening
-  across the complete catalogue. The hook persists the board and editable labels in local storage;
-  role filters preserve other striker placements and items are shared across roles. Reset only
+  across the complete catalogue. The hook persists the board and ordered editable tiers in local
+  storage, including custom names and colors. Legacy saved boards retain their placements and labels;
+  removing a tier returns all its entries to their corresponding unranked pools.
+  Role filters preserve other striker placements and items are shared across roles. Reset only
   affects visible entries. PNG export renders the visible ranked tiers with their custom labels,
-  portraits, item icons, and striker role badges.
+  colors, portraits, item icons, and striker role badges.
 - Players uses a rolling seven-day sample of uniquely identified players in recorded ranked
   matches. The latest recorded LP determines the rank; players without a known rating are
   excluded from the distribution denominator. Percentiles are cumulative shares at or below a
